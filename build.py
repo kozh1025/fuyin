@@ -409,6 +409,8 @@ def build_category(sec_slug: str, cat_dir: Path):
         if not src_name or not src.is_file():
             raise SystemExit(f'{cat_dir / "_index.md"} 的 type: embed 需要 src: 指到資料夾內的網頁檔')
         cat['embed'] = copy_asset(src, rel_dir)
+        # height: full → 內嵌框佔滿視窗高度（3D 模擬這類整頁 app 用），不依內容量高
+        cat['embedFull'] = meta.get('height', '').strip().lower() == 'full'
         cat['count'] = 0
     else:
         # `## 📋 標題` 區塊抽成可複製文字卡，顯示在頁面最上面；剩下的內文才跑一般 markdown。
@@ -632,6 +634,7 @@ TEMPLATE = r'''<!DOCTYPE html>
   /* ---------- Embed（整頁嵌入的小 app）---------- */
   /* 高度由 fitEmbed() 依內頁實際內容調整，讓它看起來就是這一頁的內容而不是一個黑框 */
   .embed-frame{display:block;width:100%;height:320px;border:0;background:transparent}
+  .embed-frame.full{height:calc(100dvh - 170px);min-height:480px;border-radius:12px}
 
   /* ---------- Work ---------- */
   .work-list{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;max-width:820px}
@@ -890,9 +893,9 @@ function renderCategory(cat) {
   } else if (cat.type === 'work') {
     content.innerHTML = `<div class="work-list">${(cat.works || []).map(workHtml).join('')}</div>`;
   } else if (cat.type === 'embed') {
-    content.innerHTML = `<iframe class="embed-frame" src="${cat.embed}" title="${esc(cat.name)}"></iframe>`;
+    content.innerHTML = `<iframe class="embed-frame${cat.embedFull ? ' full' : ''}" src="${cat.embed}" title="${esc(cat.name)}" allowfullscreen></iframe>`;
     const frame = content.querySelector('.embed-frame');
-    frame.addEventListener('load', () => fitEmbed(frame));
+    if (!cat.embedFull) frame.addEventListener('load', () => fitEmbed(frame));
   } else {
     const imgs = (cat.images || []).map(im =>
       `<img class="doc-image" data-action="docimg" data-full="${im.full}" src="${im.full}" alt="${esc(im.alt)}" loading="lazy">`
