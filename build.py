@@ -354,13 +354,14 @@ def build_gallery(cat_dir: Path, rel_dir: str, path_id: str, share: bool = True)
             'img': copy_asset(f, rel_dir),
             'thumb': make_thumb(f, rel_dir),
             'share': share,
+            'group': meta.get('group', ''),
             'phone': meta.get('phone', ''),
             'address': meta.get('address', ''),
             'tags': meta.get('tags', []),
             'note': render_md(body),
             'files': files,
             'search': ' '.join([
-                title, meta.get('address', ''),
+                title, meta.get('group', ''), meta.get('address', ''),
                 ' '.join(meta.get('tags', [])), body,
                 ' '.join(x['name'] for x in files),
             ]).lower(),
@@ -530,6 +531,8 @@ TEMPLATE = r'''<!DOCTYPE html>
 
   /* ---------- Gallery ---------- */
   /* 一排最多 6 張：每欄至少是容器寬度的 1/6（扣掉 5 個間距），再寬也不會擠出第 7 欄 */
+  .gallery-group{grid-column:1/-1;margin:14px 0 -4px;padding:6px 0 8px;font-size:17px;font-weight:700;color:var(--text,inherit);border-bottom:2px solid var(--line,#ddd)}
+  .gallery-group:first-child{margin-top:0}
   .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(160px,calc((100% - 100px)/6)),1fr));gap:20px}
   .card{
     background:#fff;border:1px solid #eee;border-radius:12px;overflow:hidden;
@@ -789,6 +792,15 @@ function setActiveNav() {
 }
 
 /* ---------- Renderers ---------- */
+function galleryHtml(items) {
+  let last = null;
+  return items.map((it, i) => {
+    const g = it.group || '';
+    const head = (g && g !== last) ? `<div class="gallery-group">${esc(g)}</div>` : '';
+    last = g;
+    return head + cardHtml(it, i);
+  }).join('');
+}
 function cardHtml(item, i) {
   const meta = [];
   if (item.phone) meta.push(`<span>📞 <a href="tel:${esc(item.phone)}">${esc(item.phone)}</a></span>`);
@@ -874,7 +886,7 @@ function renderCategory(cat) {
   pageDesc.textContent = cat.desc || '';
 
   if (cat.type === 'gallery') {
-    content.innerHTML = `<div class="gallery">${cat.items.map(cardHtml).join('')}</div>`;
+    content.innerHTML = `<div class="gallery">${galleryHtml(cat.items)}</div>`;
   } else if (cat.type === 'work') {
     content.innerHTML = `<div class="work-list">${(cat.works || []).map(workHtml).join('')}</div>`;
   } else if (cat.type === 'embed') {
@@ -907,7 +919,7 @@ function renderSearch(q) {
     total += items.length + files.length + (catHit && !items.length && !files.length ? 1 : 0);
     const label = `${cat.section} / ${cat.name}`;
     let body = '';
-    if (items.length) body += `<div class="gallery">${items.map(cardHtml).join('')}</div>`;
+    if (items.length) body += `<div class="gallery">${galleryHtml(items)}</div>`;
     if (files.length) body += filesHtml(files, '');
     if (!body && catHit) {
       body = `<div class="file-row" data-action="goto" data-goto="${esc(cat.id)}" style="cursor:pointer">
