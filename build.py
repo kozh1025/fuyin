@@ -896,6 +896,8 @@ function renderCategory(cat) {
     content.innerHTML = `<iframe class="embed-frame${cat.embedFull ? ' full' : ''}" src="${cat.embed}" title="${esc(cat.name)}" allowfullscreen></iframe>`;
     const frame = content.querySelector('.embed-frame');
     if (!cat.embedFull) frame.addEventListener('load', () => fitEmbed(frame));
+    // 內嵌頁裡的操作外層收不到，載入後把同一組監聽也掛進去，免得操作到一半被當成閒置
+    frame.addEventListener('load', () => { try { watchActivity(frame.contentWindow); } catch (e) {} });
   } else {
     const imgs = (cat.images || []).map(im =>
       `<img class="doc-image" data-action="docimg" data-full="${im.full}" src="${im.full}" alt="${esc(im.alt)}" loading="lazy">`
@@ -1169,8 +1171,11 @@ function checkIdle() {
   if (currentQuery || currentCat !== HOME_CAT || modal.classList.contains('open')) goHome();
 }
 
-['pointerdown', 'keydown', 'touchstart', 'scroll', 'wheel', 'input', 'mousemove'].forEach(ev =>
-  document.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true }));
+function watchActivity(target) {
+  ['pointerdown', 'keydown', 'touchstart', 'scroll', 'wheel', 'input', 'mousemove'].forEach(ev =>
+    target.addEventListener(ev, () => { lastActivity = Date.now(); }, { passive: true, capture: true }));
+}
+watchActivity(document);
 setInterval(checkIdle, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIdle(); });
 </script>
