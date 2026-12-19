@@ -1513,7 +1513,7 @@ body.yard #side,body.yard #gauges,body.yard #views,body.yard #legs,body.yard .st
 #ypan select{flex:1;min-width:0;font:inherit;font-weight:700;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 6px}
 #ypan select option{color:#1d2b3a;background:#fff}
 #ypan p{margin:6px 0 0;color:var(--sub)}
-#ypan .btn{margin:0;padding:5px 10px}
+#ypan .btn{margin:0;padding:5px 10px}#yspd .btn{min-width:40px}#yspd .btn.on{background:var(--blue);color:#fff}
 #ykeys{font-size:13px}
 #ystat{position:fixed;top:10px;right:10px;padding:5px 14px;z-index:4;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 #ystat span{color:var(--sub);font-weight:400;margin-left:12px}#ystat span:first-child{margin-left:0}
@@ -1550,7 +1550,7 @@ function initYard(ctx){
   const st=document.createElement('style'); st.textContent=CSS; document.head.appendChild(st);
   const ui=document.createElement('div'); ui.id='yd';
   ui.innerHTML=`<div id="ypan" class="card"><div class="r"><select id="yveh" aria-label="車輛">${VKEYS.map(k=>`<option value="${k}">${VEH[k].name}</option>`).join('')}</select><button id="yre" class="btn">重來</button></div>
-<div class="r" style="margin-top:6px"><select id="ylev" aria-label="練習項目">${LEVELS.map((l,i)=>`<option value="${i}">${l.name}</option>`).join('')}</select><button id="ykb" class="btn kb">鍵盤</button></div><p id="ygoal"></p><p id="ykeys" hidden>↑ 或 W 前進、↓ 或 S 倒車、← → 或 A D 打方向盤、空白鍵 煞車、Shift 按住方向盤不回正、R 重來、1 到 6 切換視角。駕駛座畫面可拖曳轉頭。</p></div>
+<div class="r" style="margin-top:6px"><select id="ylev" aria-label="練習項目">${LEVELS.map((l,i)=>`<option value="${i}">${l.name}</option>`).join('')}</select><button id="ykb" class="btn kb">鍵盤</button></div><div class="r" id="yspd" style="margin-top:6px;align-items:center"><span style="color:var(--sub);font-weight:700;flex:1">速度</span><button class="btn on" data-s="1">1×</button><button class="btn" data-s="2">2×</button><button class="btn" data-s="4">4×</button></div><p id="ygoal"></p><p id="ykeys" hidden>↑ 或 W 前進、↓ 或 S 倒車、← → 或 A D 打方向盤、空白鍵 煞車、Shift 按住方向盤不回正、R 重來、1 到 6 切換視角。駕駛座畫面可拖曳轉頭。</p></div>
 <div id="ystat" class="card"></div><div id="ymsg"></div>
 <div id="yview" class="card">${VIEWS.map(v=>`<button data-y="${v[0]}">${v[1]}</button>`).join('')}</div><button id="yback" class="btn" hidden>回到車上</button>
 <div id="ywheel" class="card"><svg viewBox="-50 -50 100 100"><g id="yw" fill="none" stroke="var(--blue)" stroke-linecap="round"><circle r="38" stroke-width="7"/><path d="M-36 0H36M0 0V36" stroke-width="6"/><circle r="8" fill="var(--blue)" stroke="none"/><path d="M0 -42V-34" stroke="var(--card)" stroke-width="4"/></g></svg></div>
@@ -1603,7 +1603,7 @@ function initYard(ctx){
     if(c.startsWith('Arrow')||c==='Space') e.preventDefault(); if(c==='KeyR') reset(); const n=+c.slice(5); if(c.startsWith('Digit')&&VIEWS[n-1]) setView(VIEWS[n-1][0]); };
   addEventListener('keydown',mv); addEventListener('keyup',mv); addEventListener('blur',()=>{for(const k in K)K[k]=false;});
   $('yveh').onchange=e=>{e.target.blur();load(e.target.value,li);}; $('ylev').onchange=e=>{e.target.blur();load(vk,+e.target.value);};
-  $('yre').onclick=e=>{e.target.blur();reset();}; $('yback').onclick=e=>{e.target.blur();const a=tcam;follow0();tcam=a;}; $('ykb').onclick=e=>{e.target.blur();$('ykeys').hidden=!$('ykeys').hidden;};
+  document.querySelectorAll('#yspd .btn').forEach(b=>b.onclick=e=>{e.target.blur();SPD=+b.dataset.s;document.querySelectorAll('#yspd .btn').forEach(q=>q.classList.toggle('on',q===b));}); $('yre').onclick=e=>{e.target.blur();reset();}; $('yback').onclick=e=>{e.target.blur();const a=tcam;follow0();tcam=a;}; $('ykb').onclick=e=>{e.target.blur();$('ykeys').hidden=!$('ykeys').hidden;};
   ui.querySelectorAll('[data-y]').forEach(b=>b.onclick=()=>{b.blur();setView(b.dataset.y);});
   ui.querySelectorAll('[data-p]').forEach(b=>{const f=q=>e=>{e.preventDefault();if(q)b.setPointerCapture(e.pointerId);ped[b.dataset.p]=q;b.classList.toggle('dn',q);};b.onpointerdown=f(true);b.onpointerup=b.onpointercancel=f(false);});
   { const w=$('ywheel'); let id=null,a0=0; const an=e=>{const r=w.getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2);};
@@ -1715,8 +1715,9 @@ function initYard(ctx){
       if(left===null) left=p.dist; const r=Math.abs(d)-(p.dist-left); if(r<=.004){i++;left=null;return {...none,brake:true,aim:a};}
       const vm=d>0?spec.vF:spec.vR, vt=Math.min(vm,Math.sqrt(.9*r)+.01); return {...none,aim:a,thr:Math.sign(d)*Math.max(.01,vt/vm)}; }; }
   function stat(){ const k=Math.abs(p.v*3.6), a=p.st/DEG, e=$('ystat'), t=`<span>${p.v>.02?'前進':p.v<-.02?'倒車':'停止'}</span> ${k.toFixed(1)} km/h<span>車輪</span> ${Math.abs(a)<.5?'正':(a>0?'左 ':'右 ')+Math.abs(a).toFixed(0)+'°'}`; if(e.dataset.t!==t){e.dataset.t=t;e.innerHTML=t;} $('yw').setAttribute('transform',`rotate(${(-a/spec.steer*spec.turns*360).toFixed(1)})`); }
+  let SPD=1;
   function frame(dt){
-    if(busy||!car||!lev) return; acc=Math.min(acc+dt,.1);
+    if(busy||!car||!lev) return; acc=Math.min(acc+dt*SPD,.1*SPD);
     while(acc>=H){ acc-=H; let inp; if(play){inp=play();if(!inp){play=null;inp=none;}} else inp=input(); tick(inp); }
     if(msgT>0&&(msgT-=dt)<=0&&!done) say('');
     stat(); render();
