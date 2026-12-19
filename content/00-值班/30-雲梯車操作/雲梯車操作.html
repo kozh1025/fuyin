@@ -1643,7 +1643,7 @@ function initYard(ctx){
     /* 鏡頭正對車後、不偏轉，只用鏡頭位移把畫面往外下方取景：車身與地上線都收斂到同一個消失點，車與格線平行時看起來就平行，歪幾度鏡中就歪幾度 */
     pt(A,m.x-.12,m.y,s*(m.z+.02)); pt(B,m.x-.12-10,m.y,s*(m.z+.02));
     mcam.position.copy(A); mcam.lookAt(B); mcam.updateMatrixWorld();
-    { const e=mcam.projectionMatrix.elements; e[8]=-s*.1; e[9]=-.55; }
+    { const e=mcam.projectionMatrix.elements; e[8]=-s*.1; e[9]=-.85; }
     const ov=scene.overrideMaterial; if(gray) scene.overrideMaterial=grayM; renderer.setRenderTarget(rts[q]); renderer.clear(); renderer.render(scene,mcam); renderer.setRenderTarget(null); scene.overrideMaterial=ov;
   }
   function span(){ const s=spec, b=lev.bay,xs=[],zs=[]; for(const c of [[s.front+1.5,0],[-s.rear-1.5,0]]){const q=toW(p,...c);xs.push(q[0]);zs.push(q[1]);} const bb={x:b.x,z:b.z,psi:b.a}; for(const c of [[b.hx+.8,0],[-b.hx-.8,0],[0,b.hz+1.5],[0,-b.hz-1.5]]){const q=toW(bb,...c);xs.push(q[0]);zs.push(q[1]);} return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs)]; }   // 車與車格合起來的範圍
