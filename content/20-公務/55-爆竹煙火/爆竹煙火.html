@@ -1,0 +1,179 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>爆竹煙火</title>
+<style>
+body{font-family:"Microsoft JhengHei",sans-serif;background:transparent;color:#111;margin:0;padding:8px}#calc{max-width:520px;margin:auto}
+h1{font-size:22px;background:#0b3d91;color:#fff;padding:12px;border-radius:10px;text-align:center}
+.c{background:#fff;border-radius:10px;padding:10px 12px;margin:10px 0}
+label{display:block;font-size:14px;margin-top:6px}
+input{width:100%;box-sizing:border-box;font-size:20px;padding:8px;border:1px solid #99a;border-radius:8px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#r{border-radius:12px;padding:14px;font-size:16px;color:#fff;background:#566;box-shadow:0 2px 10px #0005}
+#r b{display:block;font-size:26px}
+button{width:100%;font-size:16px;padding:10px;border-radius:8px;border:1px solid #0b3d91;background:#fff;color:#0b3d91;margin-bottom:10px}
+@media(prefers-color-scheme:dark){body{color:#eee}.c{background:#1c2432}input{background:#10151f;color:#eee}}
+
+.tabs{display:flex;gap:6px;max-width:210mm;margin:0 auto 8px}.tabs button{margin:0;font-weight:700;font-size:15px;padding:10px 4px}.tabs button.on{background:#0b3d91;color:#fff}</style>
+<body>
+<div class="tabs"><button class="on">出勤步驟</button><button>超量・話術</button><button>超量計算</button></div>
+<div class="v" id="v0"></div><div class="v" id="v1" hidden></div>
+<div class="v" id="calc" hidden><div id="r"></div>
+
+
+<div class="c">有認可標示填<b>火藥量（公克）</b>＝每個火藥量×數量。<br>沒標示填<b>總重量（公斤）</b>。</div>
+<div id="f"></div>
+<div class="c"><b>火藥量小幫手</b><div class="g"><label>每個(公克)<input id="a" type="number" inputmode="decimal"></label><label>數量<input id="n" type="number" inputmode="numeric"></label></div><label id="h">合計：0 公克</label></div>
+<button onclick="document.querySelectorAll('input').forEach(i=>i.value='');go()">清除重填</button>
+
+<p style="font-size:12px">依爆竹煙火管理條例及施行細則第4條整理（115年12月查詢）。僅供現場初判，舉發以安檢人員認定為準。</p>
+</div>
+<template id="t0"><div class="page">
+<h1>🧨 爆竹煙火 出勤速查卡</h1>
+<div class="bar">出發：2人・紅工作服｜<b>密錄器・無線電</b>（有電）｜服務證｜宣導單
+<small>途中請指揮中心通知警方 → 開密錄器（全程錄）</small></div>
+
+<div class="cols">
+<div class="col" style="--c:#c62828">
+<h2>🔥 有人在放<small>施放案件</small></h2>
+<ol>
+<li><span><b>還沒放</b>：勸導、驅離<br><b>執意放／正在放</b>：蒐證查處</span></li>
+<li><span>找<b>點火的人</b>，看證件</span></li>
+<li><span>拍<b>施放畫面＋煙火外觀</b></span></li>
+<li><span>剩的煙火帶回 → <b>沒入</b></span></li>
+<li><span>通知大隊派<b>安檢</b>到分隊開單</span></li>
+<li><span>回分隊做<b>筆錄</b></span></li>
+</ol></div>
+<div class="col" style="--c:#b35400">
+<h2>🏪 有人在賣／囤<small>陳列・儲存・販售・製造</small></h2>
+<ol>
+<li><span>表明來意要求入內<br><b>拒絕＝6～30萬</b>，先告知</span></li>
+<li><span>先顧安全，清點<br><b>整箱要求民眾自己開</b></span></li>
+<li><span>填<b>場所檢查紀錄表</b></span></li>
+<li><span><b>超過管制量</b>：通知安檢＋大隊<br>拍外觀、內裝、構造、設備</span></li>
+<li><span>煙火帶回 → <b>沒入</b></span></li>
+<li><span>回分隊做<b>筆錄</b>、開單</span></li>
+</ol></div>
+</div>
+
+<div class="sec"><h3>📦 沒入 5 步（全程錄影）</h3>
+<div class="flow">
+<div><strong>① 清點</strong>依外觀廠牌分開數</div>
+<div><strong>② 拍照</strong>外觀＋施放須知</div>
+<div><strong>③ 秤空箱</strong>先秤箱重</div>
+<div><strong>④ 封箱秤重</strong>封條＋重量入鏡</div>
+<div><strong>⑤ 簽名</strong>扣留清冊＋押手印</div>
+</div></div>
+
+<div class="sec"><h3>✅ 讓行為人離場前</h3>
+<div class="check">
+<div>☐ 照片、影片足夠</div><div>☐ 筆錄蓋騎縫章</div>
+<div>☐ 扣留單簽名＋指印</div><div>☐ 扣押清冊正確</div>
+<div>☐ 安管系統已新增、附件已上傳</div><div>☐ 舉發單：<b>一事一張</b></div>
+<div>☐ 系統帶入法條：沒違反的劃掉</div><div>☐ 戶籍資料：告知大隊承辦人</div>
+</div></div>
+
+<div class="sec"><h3>💰 罰鍰</h3>
+<table>
+<tr><td>違規施放（時間、地點、種類、未認可標示）§29</td><td>3～15萬</td></tr>
+<tr><td>禁放場所施放（加油站、瓦斯、油槽等）§28</td><td>6～30萬</td></tr>
+<tr><td>學校、醫院、漁港、車站、指定河濱等禁放區施放 §29</td><td>3～15萬</td></tr>
+<tr><td>規避、妨礙、拒絕檢查 §28</td><td>6～30萬</td></tr>
+<tr><td>零售商賣／陳列無認可標示 §29</td><td>3～15萬</td></tr>
+<tr><td>製造、輸入、供應商賣無認可標示 §27</td><td>30～150萬</td></tr>
+</table></div>
+
+<div class="warn">🌙 22:00～06:00 禁放「升空類、飛行類」　｜　⚠️ 被推擠、阻擾：立即請警察，持續錄影；受傷通報大隊＋值勤官</div>
+</div>
+</template>
+<template id="t1"><div class="page p2">
+<h1>⚖️ 超量？違規？怎麼說</h1>
+<div class="sec"><h3>① 管制量（到這個數字就算超量）</h3>
+<table class="big"><tr><th>種類</th><th>有認可標示<br>看「火藥量」</th><th>沒有標示<br>看「總重量」</th></tr>
+<tr><td>摔炮類</td><td>0.3 公斤</td><td>1.5 公斤</td></tr>
+<tr><td>手持火花類（仙女棒等）<br>排炮、連珠炮、無紙屑炮</td><td>10 公斤</td><td>50 公斤</td></tr>
+<tr><td>其他一般爆竹煙火<br>（沖天炮、煙火筒等）</td><td>5 公斤</td><td>25 公斤</td></tr>
+<tr><td>專業煙火（舞臺煙火除外）</td><td>—</td><td>0.5 公斤</td></tr>
+<tr><td>舞臺煙火</td><td>—</td><td>25 公斤</td></tr></table>
+<div class="note"><b>混放：</b>每類「現場量 ÷ 管制量」相加，<b>≥ 1 就超量</b>。例：摔炮 0.6 ＋ 沖天炮 0.5 ＝ 1.1 → 超量</div></div>
+
+<div class="sec"><h3>② 超量之後</h3><table>
+<tr><td>超量不一定違規：合法登記、設備符合的場所可以放。住家、一般店面超量＝場所不合規定</td><th>§28　6～30萬<br>30倍以上 §27　30～150萬</th></tr>
+<tr><td>持有<b>無標示</b>煙火達管制量 <b>1/5</b>（摔炮 0.3、一般 5、手持類 10、專業 0.1 公斤）</td><th>§30<br>3千～1.5萬</th></tr>
+<tr><td>違規的爆竹煙火，不論是誰的</td><th>§32 一律沒入</th></tr></table></div>
+
+<div class="sec"><h3>③ 看到什麼 → 怎麼說（參考說法）</h3><table>
+<tr><th style="width:38%">現場看到</th><th>可以這樣說</th></tr>
+<tr><td><b>22～06 點</b>放沖天炮、飛行類<br>辦法§5｜3～15萬</td><td>「晚上10點到早上6點禁放升空、飛行類，請立即停止，麻煩出示證件。」</td></tr>
+<tr><td><b>禁放區</b>：學校、圖書館、醫院、養護中心、漁港、碼頭、捷運／鐵路車站；碧潭、漁人碼頭、淡水河、二重疏洪道、河濱公園（專區 6～22 點除外）<br>辦法§4｜3～15萬</td><td>「這裡是公告禁放區，請停止施放。河濱請到指定施放專區。」</td></tr>
+<tr><td><b>加油站、瓦斯、油槽</b>旁<br>條例§15｜6～30萬</td><td>「這裡有爆炸危險，馬上停止，人員退開。」</td></tr>
+<tr><td><b>沒有認可標示</b>（放、賣、擺）<br>施放／零售 3～15萬；製造、輸入、供應商 30～150萬</td><td>「這批沒有認可標示，依法要沒入，我們會當您的面清點秤重。」</td></tr>
+<tr><td><b>年齡</b>低於產品標示<br>辦法§7｜3～15萬</td><td>「產品有年齡限制，請家長到場。」</td></tr>
+<tr><td><b>拒絕檢查</b><br>條例§21、§28｜6～30萬</td><td>「依法可以檢查，拒絕可處6到30萬，請您配合。」</td></tr></table></div>
+<div class="warn">先問：「有沒有消防局的施放許可？」有許可的，依許可內容判斷。拿不準：先蒐證，打給安檢。</div>
+</div></template>
+<script>
+const CSS=`
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+:host{font-family:"Microsoft JhengHei","PingFang TC",sans-serif;background:#dfe5ee;color:#111;line-height:1.35}
+.page{width:210mm;height:297mm;margin:0 auto;background:#fff;padding:7mm;display:flex;flex-direction:column;gap:3mm;overflow:hidden}
+h1{background:#0b3d91;color:#fff;font-size:25pt;text-align:center;border-radius:3mm;padding:2mm}
+.bar{border:1mm solid #0b3d91;border-radius:3mm;padding:2mm 3mm;font-size:14.5pt;font-weight:700;text-align:center}
+.bar small{display:block;font-size:11.5pt;font-weight:400}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:3mm}
+.col{border:1mm solid var(--c);border-radius:3mm;overflow:hidden}
+.col h2{background:var(--c);color:#fff;font-size:21pt;text-align:center;padding:1.5mm}
+.col h2 small{display:block;font-size:11pt;font-weight:400}
+ol{list-style:none;counter-reset:n;padding:2mm}
+li{counter-increment:n;display:flex;gap:2mm;font-size:12.5pt;padding:1.6mm 0;border-bottom:.3mm dashed #aaa}
+li:last-child{border:0}
+li::before{content:counter(n);flex:none;width:6.5mm;height:6.5mm;border-radius:50%;background:var(--c);color:#fff;font-weight:700;text-align:center;line-height:6.5mm}
+b{color:var(--c,#0b3d91)}
+.sec{border:.6mm solid #0b3d91;border-radius:3mm;overflow:hidden}
+.sec h3{background:#0b3d91;color:#fff;font-size:14pt;padding:1mm 3mm}
+.flow{display:grid;grid-template-columns:repeat(5,1fr);gap:1.5mm;padding:2mm}
+.flow div{background:#e8effb;border-radius:2mm;padding:2mm 1mm;text-align:center;font-size:11.5pt}
+.flow div strong{display:block;font-size:14pt;color:#0b3d91}
+table{width:100%;border-collapse:collapse;font-size:11.5pt}
+td{padding:.9mm 3mm;border-bottom:.3mm solid #ccd}
+td+td{text-align:right;white-space:nowrap;font-weight:700}
+.check{display:grid;grid-template-columns:1fr 1fr;padding:1.5mm 3mm;gap:.8mm 4mm;font-size:12pt}
+.warn{background:#fff3bf;border:.8mm solid #e8a800;border-radius:3mm;padding:1.5mm 3mm;font-size:12pt;font-weight:700;text-align:center}
+.p2>*{flex:none}
+.p2{gap:2.5mm}
+.p2 h1{font-size:21pt}
+.p2 table td,.p2 table th{line-height:1.25}
+.page+.page{break-before:page;margin-top:0}
+.p2 table td,.p2 table th{border:.3mm solid #99a;padding:.7mm 2mm;font-size:10.5pt;text-align:left;white-space:normal;vertical-align:top;font-weight:400}
+.p2 table th{background:#e8effb;font-weight:700}
+.p2 .big td+td{font-size:14pt;font-weight:700;text-align:center}
+.note{padding:1.5mm 3mm;font-size:11.5pt}
+.page>*{flex:none}
+li{padding:1.1mm 0}
+td{padding-top:.6mm;padding-bottom:.6mm}
+.page:not(.p2){gap:2.5mm}
+@media screen and (max-width:700px){.page{width:100%;height:auto;padding:3mm}.cols{grid-template-columns:1fr}.flow{grid-template-columns:1fr}.check{grid-template-columns:1fr}}
+
+.page{width:auto!important;max-width:210mm;height:auto!important;overflow:visible;padding:2mm;margin:0 auto}.page+.page{margin:0 auto}@media(max-width:700px){.p2 table td,.p2 table th{font-size:13px!important}}`;
+[0,1].forEach(i=>{const s=document.getElementById('v'+i).attachShadow({mode:'open'});s.innerHTML='<style>'+CSS+'</style>';s.appendChild(document.getElementById('t'+i).content)});
+
+// [名稱, 有標示管制量(公斤火藥), 無標示管制量(公斤總重)]
+const K=[['摔炮類',.3,1.5],['手持火花類、排炮、連珠炮、無紙屑炮',10,50],['其他一般（沖天炮、煙火筒等）',5,25],['專業煙火',0,.5],['舞臺煙火',0,25]];
+f.innerHTML=K.map((k,i)=>`<div class="c"><b>${k[0]}</b><div class="g">${k[1]?`<label>有標示 火藥(公克)<input id="x${i}" type="number" inputmode="decimal" min="0"></label>`:''}<label>無標示 總重(公斤)<input id="y${i}" type="number" inputmode="decimal" min="0"></label></div></div>`).join('');
+const v=id=>Math.max(0,+(document.getElementById(id)?.value)||0);
+function go(){
+ h.textContent='合計：'+v('a')*v('n')+' 公克';
+ let t=0,u=0;K.forEach((k,i)=>{if(k[1])t+=v('x'+i)/1000/k[1];u+=v('y'+i)/k[2]});t+=u;
+ const e=1e-9,m=[];let head,bg='#1b7f3b';
+ if(!t){head='請輸入現場數量';bg='#566'}
+ else if(t>=30-e){head='超量 30 倍以上';bg='#8b0000';m.push('場所不合規定：§27，30～150萬');m.push('立即通知安檢＋大隊')}
+ else if(t>=1-e){head='超過管制量';bg='#c62828';m.push('場所不合規定：§28，6～30萬（合法儲存販賣場所除外）');m.push('通知安檢＋大隊，拍場所構造設備')}
+ else head='未超過管制量';
+ if(u>=.2-e){m.push('無標示達 1/5：持有 §30，3千～1.5萬');if(t<1){bg='#b35400'}}
+ if(u>0)m.push('無標示：販賣陳列另罰（零售 3～15萬；製造輸入供應 30～150萬），一律沒入');
+ r.style.background=bg;r.innerHTML=`<b>${head}</b>${t?'目前 '+(Math.floor(t*100)/100)+' 倍管制量':''}${m.map(x=>'<div>・'+x+'</div>').join('')}`;
+}
+oninput=go;go();
+
+const B=[...document.querySelectorAll('.tabs button')],V=[...document.querySelectorAll('.v')];
+B.forEach((b,i)=>b.onclick=()=>{B.forEach((x,j)=>x.classList.toggle('on',i===j));V.forEach((x,j)=>x.hidden=i!==j)});
+</script></body></html>
