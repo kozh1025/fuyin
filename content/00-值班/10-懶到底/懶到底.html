@@ -54,9 +54,6 @@ a{color:var(--gold)}
 .top > div { flex:1; }
 .logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;
       letter-spacing:.3px}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--gold);
-     animation:pulse 1.8s infinite;flex-shrink:0}
-@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
 .sync{font-size:11px;color:var(--muted);display:flex;align-items:center;gap:5px}
 .sync-dot{width:6px;height:6px;border-radius:50%;background:#4caf50}
 .sync-dot.off{background:var(--red)}
@@ -128,37 +125,6 @@ a{color:var(--gold)}
 /* pinned divider */
 .pinned-divider{display:none}
 
-/* ── Setup overlay ── */
-#setupOverlay{
-  position:fixed;inset:0;background:rgba(0,0,0,.75);
-  display:flex;align-items:center;justify-content:center;
-  z-index:100;padding:20px}
-.setup-box{
-  background:#131109;border:1px solid var(--gold);border-radius:20px;
-  padding:28px 30px;max-width:520px;width:100%}
-.setup-box h2{color:var(--gold);font-size:18px;margin-bottom:6px}
-.setup-box p{color:var(--muted);font-size:13px;line-height:1.7;margin-bottom:14px}
-.setup-box a{color:var(--gold2)}
-.setup-box textarea{
-  width:100%;height:130px;padding:10px 12px;border-radius:9px;
-  border:1px solid var(--line);background:var(--bg);color:var(--text);
-  font-size:12px;font-family:monospace;resize:vertical;outline:none;
-  transition:border-color .15s}
-.setup-box textarea:focus{border-color:var(--gold)}
-.setup-btns{display:flex;gap:10px;margin-top:12px}
-.setup-ok{
-  flex:1;padding:10px;border:0;border-radius:9px;background:var(--gold);
-  color:#110900;font-weight:700;font-size:14px;cursor:pointer;transition:opacity .15s}
-.setup-ok:hover{opacity:.82}
-.setup-skip{
-  padding:10px 16px;border:1px solid var(--line);border-radius:9px;
-  background:transparent;color:var(--muted);font-size:14px;cursor:pointer}
-.setup-skip:hover{border-color:var(--gold);color:var(--gold)}
-
-/* ── Sync strip ── */
-#syncStrip{font-size:11px;color:var(--muted);text-align:right;
-           margin-bottom:10px;min-height:16px}
-
 /* ── Empty state ── */
 .empty{text-align:center;color:var(--muted);font-size:13px;padding:20px 0}
 
@@ -197,47 +163,23 @@ body{background:transparent;min-height:0}
 .item.pinned{background:#fff4ea;border-color:#fde7d3}
 .item{background:#fff}
 .del-btn:hover{background:#fef2f2}
-.setup-box{background:#fff}
+/* 黑底：由外層開關設定 data-theme */
+:root[data-theme="dark"]{--bg:#0b0c10;--card:#15181e;--line:#2a2f39;--gold:#ff9d5c;--gold2:#ffb27d;--glow:rgba(255,157,92,.12);--text:#e4e7ec;--muted:#8b94a3;--done:#8b94a3}
+[data-theme="dark"] :is(.quick-links a,.slot,.add-row textarea,.item){background:#1b1f27}
+[data-theme="dark"] :is(.quick-links a:hover,.slot.active,.item.pinned){background:#2c1d12}
+[data-theme="dark"] .item.pinned{border-color:#4a3120}
+[data-theme="dark"] .slot:hover:not(.active){border-color:#4a5160}
+[data-theme="dark"] :is(.add-btn,.check.checked::after){color:#1a0d04}
+[data-theme="dark"] .del-btn:hover{background:#3a1a1a;color:#ff8f85}
 </style>
+<script>try{if(localStorage.getItem('fendui-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 </head>
 <body>
 
-<!-- Firebase setup overlay -->
-<div id="setupOverlay" style="display:none">
-  <div class="setup-box">
-    <h2>🔥 設定 Firebase 即時同步</h2>
-    <p>
-      貼上你的 Firebase 設定，即可跨裝置同步資料。<br>
-      前往
-      <a href="https://console.firebase.google.com/project/kozh-5f47a/settings/general"
-         target="_blank">Firebase Console → 專案設定 → 你的應用程式</a>，
-      複製 <strong style="color:var(--gold2)">firebaseConfig</strong> 物件貼到下方。<br>
-      <small style="opacity:.6">也可以點「稍後再說」以本機模式使用。</small>
-    </p>
-    <textarea id="configInput" placeholder='{
-  "apiKey": "AIza...",
-  "authDomain": "kozh-5f47a.firebaseapp.com",
-  "databaseURL": "https://kozh-5f47a-default-rtdb.firebaseio.com",
-  "projectId": "kozh-5f47a",
-  "storageBucket": "kozh-5f47a.appspot.com",
-  "messagingSenderId": "...",
-  "appId": "..."
-}'></textarea>
-    <div class="setup-btns">
-      <button class="setup-ok" onclick="applyConfig()">✓ 儲存並連線</button>
-      <button class="setup-skip" onclick="skipConfig()">稍後再說</button>
-    </div>
-  </div>
-</div>
-
 <div class="wrap">
-  <div id="syncStrip"></div>
-
   <div class="top">
     <div style="flex:1;display:flex;align-items:center;">
       <div class="logo">
-        <span class="dot"></span>
-        懶到底
         <span class="sync" id="syncBadge"></span>
       </div>
     </div>
@@ -463,36 +405,6 @@ function saveState() {
     .finally(() => { saving = false; });
 }
 
-// ── Setup overlay ─────────────────────────────────────────────────
-function showSetup() { $('setupOverlay').style.display = 'flex'; }
-function skipConfig() { $('setupOverlay').style.display = 'none'; }
-
-function applyConfig() {
-  let raw = $('configInput').value.trim();
-  raw = raw.replace(/^\s*(const|var|let)\s+\w+\s*=\s*/, '').replace(/;\s*$/, '');
-  let cfg = {};
-  try {
-    cfg = JSON.parse(raw);
-  } catch(e) {
-    try {
-      const j = raw
-        .replace(/\/\/[^\n]*/g, '')
-        .replace(/,\s*([\]}])/g, '$1')
-        .replace(/([{,]\s*)(\w+)\s*:/g, '$1"$2":')
-        .replace(/:\s*'([^']*)'/g, ': "$1"');
-      cfg = JSON.parse(j);
-    } catch(e2) {
-      alert('格式有誤，請直接複製 Firebase Console 裡的 firebaseConfig 物件。');
-      return;
-    }
-  }
-  if (!cfg.apiKey) { alert('找不到 apiKey，請確認貼上的內容完整。'); return; }
-  const merged = Object.assign({}, KNOWN_CFG, cfg);
-  localStorage.setItem(CONFIG_KEY, JSON.stringify(merged));
-  $('setupOverlay').style.display = 'none';
-  location.reload();
-}
-
 // ── Firebase init ─────────────────────────────────────────────────
 function initFirebase() {
   let cfg = KNOWN_CFG;
@@ -505,10 +417,6 @@ function initFirebase() {
   } catch(e) {}
 
   if (!cfg || !cfg.apiKey) {
-    setBadge('local');
-    $('syncStrip').innerHTML =
-      '<span style="color:var(--gold);cursor:pointer;opacity:.8" onclick="showSetup()">' +
-      '⚡ 點此設定 Firebase 即時同步</span>';
     return;
   }
 
@@ -529,7 +437,6 @@ function initFirebase() {
         saveLocal();
         render();
         setBadge('on');
-        $('syncStrip').textContent = '';
       } catch(e) {}
     });
 
@@ -543,14 +450,15 @@ function initFirebase() {
   }
 }
 
+// 平常不顯示；斷線超過 5 秒才提醒
+let badgeTimer = 0;
 function setBadge(mode) {
   const el = $('syncBadge');
-  if (mode === 'on')
-    el.innerHTML = '<span class="sync-dot"></span> 即時同步';
-  else if (mode === 'err')
+  clearTimeout(badgeTimer);
+  if (mode === 'on') { el.textContent = ''; return; }
+  badgeTimer = setTimeout(() => {
     el.innerHTML = '<span class="sync-dot off"></span> 連線失敗';
-  else
-    el.innerHTML = '<span class="sync-dot off"></span> 本機';
+  }, 5000);
 }
 
 // ── Render ────────────────────────────────────────────────────────
