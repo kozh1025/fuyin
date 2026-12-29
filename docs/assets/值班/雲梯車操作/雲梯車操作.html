@@ -1527,48 +1527,80 @@ function contact(p,s,h){
 /* ---------- 刮痕與裂紋貼圖（程式畫的，不用外部圖） ---------- */
 let mats=null;
 function rng(s){return ()=>(s=(s*16807)%2147483647)/2147483647;}
-function materials(){
-  if(mats) return mats; const r=rng(77), tex=(f,rep)=>{const c=document.createElement('canvas');c.width=c.height=512;f(c.getContext('2d'));const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;if(rep)t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;};
-  const wrap=(f)=>{for(const x of [-512,0,512])for(const y of [-512,0,512])f(x,y);};
-  const scratch=tex(x=>{ x.lineCap='round';
-    for(let i=0;i<46;i++){const X=r()*512,Y=r()*512,w=14+r()*70,h=3+r()*13,k=r(),pts=Array.from({length:14},(_,j)=>{const a=j/14*6.283;return [Math.cos(a)*w*(.55+r()*.5),Math.sin(a)*h*(.5+r()*.7)];}); for(const [col,q] of [['rgba(38,34,33,.75)',1.16],[k<.55?'rgba(172,174,176,.95)':'rgba(116,112,110,.92)',1]]){x.fillStyle=col;wrap((a,b)=>{x.beginPath();pts.forEach((p,j)=>x[j?'lineTo':'moveTo'](X+a+p[0]*q,Y+b+p[1]*q));x.fill();});}}
-    for(let i=0;i<230;i++){const X=r()*512,Y=r()*512,L=40+r()*260,d=(r()-.5)*16,c=r(); x.strokeStyle=c<.45?`rgba(214,215,216,${.35+r()*.5})`:c<.8?`rgba(30,27,26,${.35+r()*.45})`:`rgba(140,136,132,.6)`; x.lineWidth=.6+r()*2.2; wrap((a,b)=>{x.beginPath();x.moveTo(X+a,Y+b);x.quadraticCurveTo(X+a+L/2,Y+b+d*.3,X+a+L,Y+b+d);x.stroke();});} },true);
-  const chip=tex(x=>{ x.lineCap='round';
-    /* 撕裂：深色破口加翻起的金屬邊 */
-    for(let i=0;i<15;i++){const X=r()*512,Y=r()*512,A=r()*6.283,L=50+r()*110,w=5+r()*13,N=9,p=[];for(let j=0;j<=N;j++){const t=j/N,e=Math.sin(t*3.1416)*w*(.5+r());p.push([t*L,-e]);}for(let j=N;j>=0;j--){const t=j/N;p.push([t*L,Math.sin(t*3.1416)*w*(.4+r()*.8)]);}
-      wrap((a,b)=>{x.save();x.translate(X+a,Y+b);x.rotate(A);x.beginPath();p.forEach((q,j)=>x[j?'lineTo':'moveTo'](...q));x.closePath();x.fillStyle='rgba(12,11,12,.96)';x.fill();x.lineWidth=2.6;x.strokeStyle='rgba(196,198,200,.9)';x.stroke();x.restore();});}
-    for(let i=0;i<34;i++){const X=r()*512,Y=r()*512,R=5+r()*24,pts=Array.from({length:11},(_,j)=>{const a=j/11*6.283,q=R*(.45+r()*.8);return [Math.cos(a)*q,Math.sin(a)*q];}),k=r(); for(const [col,q] of [['rgba(44,38,36,.8)',1.22],[k<.6?'rgba(168,170,172,.95)':'rgba(104,100,98,.92)',1]]){x.fillStyle=col;wrap((a,b)=>{x.beginPath();pts.forEach((p,j)=>x[j?'lineTo':'moveTo'](X+a+p[0]*q,Y+b+p[1]*q));x.fill();});}}
-    for(let i=0;i<120;i++){const X=r()*512,Y=r()*512,L=14+r()*90,A=r()*6.283,c=r(); x.strokeStyle=c<.5?`rgba(206,207,208,${.3+r()*.45})`:`rgba(32,28,27,${.35+r()*.4})`; x.lineWidth=.6+r()*1.8; wrap((a,b)=>{x.beginPath();x.moveTo(X+a,Y+b);x.quadraticCurveTo(X+a+Math.cos(A+.3)*L/2,Y+b+Math.sin(A+.3)*L/2,X+a+Math.cos(A)*L,Y+b+Math.sin(A)*L);x.stroke();});} },true);
-  const crack=tex(x=>{ x.lineJoin='round'; const C=[238,270],N=17,ray=[]; for(let i=0;i<N;i++){let a=i/N*6.283+(r()-.5)*.25,q=[...C],P=[[...q]];for(let j=0;j<9;j++){a+=(r()-.5)*.22;q=[q[0]+Math.cos(a)*(16+j*8),q[1]+Math.sin(a)*(16+j*8)];P.push([...q]);}ray.push(P);}
-    const L=(P,w,c)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();P.forEach((p,j)=>x[j?'lineTo':'moveTo'](...p));x.stroke();}; for(const P of ray){L(P.map(p=>[p[0]+1.5,p[1]+1.5]),2.4,'rgba(10,16,22,.55)');L(P,1.7,'rgba(240,248,255,.95)');}
-    for(let k=1;k<8;k+=1)for(let i=0;i<N;i++)if(r()<.72-k*.05)L([ray[i][k],ray[(i+1)%N][k]],1.2,'rgba(232,242,250,.8)');
-    x.fillStyle='rgba(236,244,250,.75)';for(let i=0;i<N;i++)if(r()<.55){x.beginPath();x.moveTo(...C);x.lineTo(...ray[i][1]);x.lineTo(...ray[(i+1)%N][1]);x.fill();} });
-  const o={transparent:true,depthWrite:false,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3};
-  return mats={scratch:new THREE.MeshStandardMaterial({map:scratch,roughness:.62,metalness:.25,envMapIntensity:.6,...o}),chip:new THREE.MeshStandardMaterial({map:chip,roughness:.62,metalness:.25,envMapIntensity:.6,...o}),crack:new THREE.MeshStandardMaterial({map:crack,roughness:.3,envMapIntensity:.6,...o}),hud:new THREE.MeshBasicMaterial({map:crack,transparent:true,depthWrite:false,depthTest:false,toneMapped:false})};
+/* 一組細緻的車損貼圖：顏色（掉漆→底漆→露金屬三層）、立體感（由高低圖換算）、金屬與粗糙度 */
+function pbr(seed,scr){
+  const N=innerWidth<=760?512:1024,W=1024,r=rng(seed),mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true});x.scale(N/W,N/W);x.lineCap=x.lineJoin='round';return x;},C=mk(),G=mk(),O=mk();
+  G.fillStyle='#808080';G.fillRect(0,0,W,W);O.fillStyle='rgb(0,150,0)';O.fillRect(0,0,W,W);
+  const rep=(X,Y,R,f)=>{for(const a of [-W,0,W])if(X+a+R>0&&X+a-R<W)for(const b of [-W,0,W])if(Y+b+R>0&&Y+b-R<W)f(X+a,Y+b);};
+  const path=(x,X,Y,P,q)=>{x.beginPath();for(let i=0;i<P.length;i++)x[i?'lineTo':'moveTo'](X+P[i][0]*q,Y+P[i][1]*q);x.closePath();}, fill=(x,X,Y,P,q,c)=>{path(x,X,Y,P,q);x.fillStyle=c;x.fill();};
+  const line=(x,X,Y,P,w,c)=>{x.beginPath();for(let i=0;i<P.length;i++)x[i?'lineTo':'moveTo'](X+P[i][0],Y+P[i][1]);x.lineWidth=w;x.strokeStyle=c;x.stroke();};
+  const chip=(X,Y,R,asp,A)=>{ const n=R>9?28:R>4?13:7,ph=r()*6,ca=Math.cos(A),sa=Math.sin(A),P=Array.from({length:n},(_,i)=>{const a=i/n*6.2832,q=R*(.62+r()*.38)*(1+.24*Math.sin(3*a+ph)),x=Math.cos(a)*q*asp,y=Math.sin(a)*q;return [x*ca-y*sa,x*sa+y*ca];}),g=120+r()*80|0,br=R>9?Array.from({length:14},()=>[(r()-.5)*2*R,(r()-.5)*2*R,r()]):[];
+    rep(X,Y,R*asp*1.4,(a,b)=>{ if(R>3)fill(C,a,b,P,1.1,'rgba(18,14,13,.6)'); fill(C,a,b,P,1,`rgba(${168-R*.3|0},${163-R*.3|0},${155-R*.3|0},.97)`); const q=R>9?.86:.74; fill(C,a,b,P,q,`rgb(${g},${g+2},${g+5})`);
+      if(br.length){C.save();path(C,a,b,P,q);C.clip();for(const [u,v,k] of br)line(C,a+u,b+v,[[-R*ca,-R*sa],[R*ca,R*sa]],.5+k,k<.5?'rgba(235,238,242,.5)':'rgba(40,40,44,.45)');C.restore();}
+      if(R>2.2){fill(G,a,b,P,1.09,'#b4b4b4');fill(G,a,b,P,1,'#686868');fill(G,a,b,P,q,'#4c4c4c');} fill(O,a,b,P,1,'rgb(0,175,0)');fill(O,a,b,P,q,'rgb(0,88,230)'); }); };
+  for(let i=0;i<(scr?34:40);i++)chip(r()*W,r()*W,10+r()*(scr?16:36),scr?2.2+r()*4.5:1+r()*.8,scr?(r()-.5)*.16:r()*6.28);
+  for(let i=0;i<150;i++)chip(r()*W,r()*W,3+r()*7,scr?1.6+r()*3:1+r(),scr?(r()-.5)*.2:r()*6.28);
+  for(let i=0;i<900;i++)chip(r()*W,r()*W,.7+r()*2,1+r()*(scr?3:1),scr?0:r()*6.28);
+  /* 成束的細刮痕 */
+  for(let i=0;i<(scr?95:46);i++){ const X=r()*W,Y=r()*W,A=scr?(r()-.5)*.12:r()*6.28,L=70+r()*(scr?430:210),n=4+r()*12|0,ca=Math.cos(A),sa=Math.sin(A),bend=(r()-.5)*24; for(let j=0;j<n;j++){ const o=(j-n/2)*(1.6+r()*2.4),s0=r()*.25,s1=.7+r()*.3,P=[0,.33,.66,1].map(k=>{const u=(s0+(s1-s0)*k)*L-L/2,v=o+bend*Math.sin(k*3.14)*.3;return [u*ca-v*sa,u*sa+v*ca];}),c=r(),w=.5+r()*1.3; rep(X,Y,L,(a,b)=>{ line(C,a,b,P,w,c<.5?`rgba(226,228,231,${.4+r()*.5})`:c<.82?`rgba(26,22,21,${.4+r()*.45})`:'rgba(150,146,141,.75)'); line(G,a,b,P,w+.8,c<.6?'rgba(70,70,70,.8)':'rgba(170,170,170,.6)'); if(c<.5)line(O,a,b,P,w,'rgb(0,80,220)'); }); } }
+  /* 漆面龜裂的細線 */
+  for(let i=0;i<(scr?26:64);i++){ let a=r()*6.28,x=0,y=0; const X=r()*W,Y=r()*W,P=[[0,0]]; for(let j=0;j<9+r()*14;j++){a+=(r()-.5)*1.1;x+=Math.cos(a)*(6+r()*11);y+=Math.sin(a)*(6+r()*11);P.push([x,y]);} rep(X,Y,300,(a,b)=>{line(C,a+.9,b+.9,P,.8,'rgba(232,230,226,.55)');line(C,a,b,P,1,'rgba(16,13,13,.9)');line(G,a,b,P,1.8,'#3a3a3a');}); }
+  /* 撕裂口：深色破洞，一側翻起金屬邊 */
+  for(let i=0;i<(scr?5:12);i++){ const X=r()*W,Y=r()*W,A=scr?(r()-.5)*.3:r()*6.28,L=80+r()*170,w=6+r()*15,n=16,ca=Math.cos(A),sa=Math.sin(A),R=(x,y)=>[x*ca-y*sa,x*sa+y*ca],up=[],dn=[]; for(let j=0;j<=n;j++){const k=j/n,e=Math.sin(k*3.1416);up.push(R((k-.5)*L,-e*w*(.45+r()*.75)));dn.push(R((k-.5)*L,e*w*(.35+r()*.8)));} const P=[...up,...dn.slice().reverse()]; rep(X,Y,L,(a,b)=>{ line(C,a,b,up,6,'rgba(150,152,155,.95)');line(G,a,b,up,8,'#ececec');line(O,a,b,up,6,'rgb(0,90,230)'); fill(C,a,b,P,1,'rgb(9,8,9)');fill(G,a,b,P,1,'#141414');fill(O,a,b,P,1,'rgb(0,235,0)'); line(C,a,b,up,1.4,'rgba(240,242,245,.95)');line(C,a,b,dn,1.6,'rgba(120,118,116,.9)'); }); }
+  const T=(c,s)=>{const q=new THREE.CanvasTexture(c);if(s)q.colorSpace=THREE.SRGBColorSpace;q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=8;return q;};
+  return {map:T(C.canvas,true),normalMap:T(relief(G,N,2.6)),orm:T(O.canvas)};
 }
+/* 高低圖換成法線圖 */
+function relief(x,N,k){ const s=x.getImageData(0,0,N,N).data,c=document.createElement('canvas');c.width=c.height=N;const y=c.getContext('2d'),im=y.createImageData(N,N),d=im.data,h=(i,j)=>s[(((j+N)%N)*N+(i+N)%N)*4]/255; for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=(h(i-1,j)-h(i+1,j))*k,b=(h(i,j+1)-h(i,j-1))*k,l=1/Math.sqrt(a*a+b*b+1),q=(j*N+i)*4;d[q]=(a*l*.5+.5)*255;d[q+1]=(b*l*.5+.5)*255;d[q+2]=(l*.5+.5)*255;d[q+3]=255;} y.putImageData(im,0,0); return c; }
+let crackT=null; function crackTex(){ if(crackT) return crackT; const r=rng(77),c=document.createElement('canvas'),W=1024;c.width=c.height=W;const x=c.getContext('2d');x.lineJoin='round';const C=[486,540],N=30,ray=[];
+  for(let i=0;i<N;i++){let a=i/N*6.283+(r()-.5)*.16,q=[...C],P=[[...q]];for(let j=0;j<15;j++){a+=(r()-.5)*.17;const l=9+j*6.6;q=[q[0]+Math.cos(a)*l,q[1]+Math.sin(a)*l];P.push([...q]);}ray.push(P);}
+  for(let k=0;k<14;k++)for(let i=0;i<N;i++){const a=ray[i],b=ray[(i+1)%N];if(r()<.62-k*.035){x.fillStyle=`rgba(${225+r()*30|0},${238+r()*17|0},250,${(.62-k*.04)*r()})`;x.beginPath();x.moveTo(...a[k]);x.lineTo(...a[k+1]);x.lineTo(...b[k+1]);x.lineTo(...b[k]);x.fill();}}
+  const L=(P,w,c)=>{x.strokeStyle=c;x.lineWidth=w;x.beginPath();P.forEach((p,j)=>x[j?'lineTo':'moveTo'](...p));x.stroke();}; for(const P of ray){L(P.map(p=>[p[0]+1.6,p[1]+1.6]),2.4,'rgba(8,14,20,.6)');L(P,1.5,'rgba(244,250,255,.96)');}
+  for(let k=1;k<14;k++)for(let i=0;i<N;i++)if(r()<.8-k*.045)L([ray[i][k],ray[(i+1)%N][k]],.8+r()*.8,'rgba(234,244,252,.85)');
+  for(let i=0;i<260;i++){const a=r()*6.28,l=r()*r()*150,X=C[0]+Math.cos(a)*l,Y=C[1]+Math.sin(a)*l;x.fillStyle=`rgba(255,255,255,${.4+r()*.5})`;x.fillRect(X,Y,1+r()*3,1+r()*3);}
+  crackT=new THREE.CanvasTexture(c);crackT.colorSpace=THREE.SRGBColorSpace;crackT.anisotropy=8;return crackT; }
+/* 鈑件掉了以後露出來的內部：骨架、管線、螺絲 */
+function innards(){ const N=512,r=rng(31),mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d',{willReadFrequently:true});x.lineCap='round';return x;},C=mk(),G=mk(); C.fillStyle='#0c0d0f';C.fillRect(0,0,N,N);G.fillStyle='#303030';G.fillRect(0,0,N,N);
+  const bar=(X,Y,w,h,g)=>{C.fillStyle=`rgb(${g},${g+1},${g+3})`;C.fillRect(X,Y,w,h);C.fillStyle='rgba(255,255,255,.10)';C.fillRect(X,Y,w,2);C.fillStyle='rgba(0,0,0,.6)';C.fillRect(X,Y+h-3,w,3);G.fillStyle='#a0a0a0';G.fillRect(X,Y,w,h);};
+  for(let i=0;i<4;i++)bar(0,i*128+20+r()*30,N,22+r()*16,34+r()*20|0); for(let i=0;i<5;i++)bar(i*102+r()*40,0,14+r()*16,N,28+r()*18|0);
+  for(let i=0;i<9;i++){const X=r()*430,Y=r()*430,w=40+r()*70,h=30+r()*60;bar(X,Y,w,h,40+r()*26|0);for(let j=6;j<w-4;j+=8){C.fillStyle='rgba(0,0,0,.55)';C.fillRect(X+j,Y+5,3,h-10);G.fillStyle='#505050';G.fillRect(X+j,Y+5,3,h-10);}}
+  for(let i=0;i<16;i++){const p=[r()*N,r()*N,r()*N,r()*N,r()*N,r()*N,r()*N,r()*N],w=3+r()*9,col=['#1b1c1e','#26282b','#5b1512','#6a5a14','#33383f'][r()*5|0];for(const [x,ww,c] of [[C,w+3,'rgba(0,0,0,.7)'],[C,w,col],[C,w*.25,'rgba(255,255,255,.18)'],[G,w,'#dcdcdc']]){x.strokeStyle=c;x.lineWidth=ww;x.beginPath();x.moveTo(p[0],p[1]);x.bezierCurveTo(p[2],p[3],p[4],p[5],p[6],p[7]);x.stroke();}}
+  for(let i=0;i<60;i++){const X=r()*N,Y=r()*N,R=2+r()*3;C.fillStyle='#74777b';C.beginPath();C.arc(X,Y,R,0,7);C.fill();G.fillStyle='#fff';G.beginPath();G.arc(X,Y,R,0,7);G.fill();}
+  const T=(c,s)=>{const q=new THREE.CanvasTexture(c);if(s)q.colorSpace=THREE.SRGBColorSpace;q.wrapS=q.wrapT=THREE.RepeatWrapping;q.anisotropy=4;return q;}; return {map:T(C.canvas,true),normalMap:T(relief(G,N,2))}; }
+function materials(){ if(mats) return mats; const o={transparent:true,depthWrite:false,vertexColors:true,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3},M=s=>new THREE.MeshStandardMaterial({map:s.map,normalMap:s.normalMap,normalScale:new THREE.Vector2(1.15,1.15),roughnessMap:s.orm,metalnessMap:s.orm,roughness:1,metalness:.8,envMapIntensity:.9,...o});
+  return mats={scratch:M(pbr(77,true)),chip:M(pbr(131,false)),crack:new THREE.MeshStandardMaterial({map:crackTex(),roughness:.3,envMapIntensity:.6,...o})}; }
 /* 先給顯示卡編譯用的小片，第一次撞到時才不會停頓 */
-function primer(){ const g=new THREE.Group(),m=materials(); for(const k of ['scratch','chip','crack']){const G=new THREE.PlaneGeometry(.01,.01);G.setAttribute('color',new THREE.BufferAttribute(new Float32Array(16).fill(1),4));const q=new THREE.Mesh(G,m[k]);q.layers.set(L_BODY);q.receiveShadow=true;g.add(q);} const f=fxMats(),B=new THREE.BufferGeometry();B.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));B.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(9),3));const im=new THREE.InstancedMesh(B,f.shard,1);im.setColorAt(0,new THREE.Color(1,1,1));im.receiveShadow=true;const LG=B.clone();LG.setAttribute('color',new THREE.BufferAttribute(new Float32Array(9),3));g.add(im,new THREE.Points(B,f.puff),new THREE.LineSegments(LG,f.spark)); for(const k of ['hole','back']){const q=new THREE.Mesh(B,f[k]);q.receiveShadow=true;g.add(q);} return g; }
+function primer(){ const g=new THREE.Group(),m=materials(); for(const k of ['scratch','chip','crack']){const G=new THREE.PlaneGeometry(.01,.01);G.setAttribute('color',new THREE.BufferAttribute(new Float32Array(16).fill(1),4));const q=new THREE.Mesh(G,m[k]);q.layers.set(L_BODY);q.receiveShadow=true;g.add(q);} const f=fxMats(),B=new THREE.BufferGeometry();B.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(6),2));B.setAttribute('position',new THREE.BufferAttribute(new Float32Array(9),3));B.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(9),3));const im=new THREE.InstancedMesh(B,f.shard,1);im.setColorAt(0,new THREE.Color(1,1,1));im.receiveShadow=true;const LG=B.clone();LG.setAttribute('color',new THREE.BufferAttribute(new Float32Array(9),3));g.add(im,new THREE.Points(B,f.puff),new THREE.LineSegments(LG,f.spark)); for(const k of ['hole','back']){const q=new THREE.Mesh(B,f[k]);q.receiveShadow=true;g.add(q);} return g; }
 let fm=null; function fxMats(){ if(fm) return fm; const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d');for(let i=0;i<26;i++){const a=i*2.4,r=i*1.35,X=64+Math.cos(a)*r,Y=64+Math.sin(a)*r,g=x.createRadialGradient(X,Y,0,X,Y,26);g.addColorStop(0,'rgba(255,255,255,.42)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,128,128);}
-  return fm={shard:new THREE.MeshStandardMaterial({side:THREE.DoubleSide,flatShading:true,roughness:.45,metalness:.3,envMapIntensity:.8}),puff:new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,sizeAttenuation:true,size:1}),hole:new THREE.MeshStandardMaterial({color:0x0d0e10,roughness:.9,metalness:.2}),back:new THREE.MeshStandardMaterial({color:0x2a2c2f,roughness:.8,metalness:.3,side:THREE.BackSide}),spark:new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false})}; }
+  return fm={shard:new THREE.MeshStandardMaterial({side:THREE.DoubleSide,roughness:.45,metalness:.3,envMapIntensity:.8}),puff:new THREE.PointsMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,sizeAttenuation:true,size:1}),hole:new THREE.MeshStandardMaterial({...innards(),roughness:.62,metalness:.45,envMapIntensity:.7}),back:new THREE.MeshStandardMaterial({color:0x2a2c2f,roughness:.8,metalness:.3,side:THREE.BackSide}),spark:new THREE.LineBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,toneMapped:false})}; }
 /* 暖身：拿一個看不見的盒子先撞幾次，讓瀏覽器把計算編譯好，第一次真的撞到才不會慢一倍 */
 function warmUp(s){ const G=new THREE.BoxGeometry(s.front+s.rear,3,s.W,18,18,14).toNonIndexed(); G.translate((s.front-s.rear)/2,1.6,0); const par=new THREE.Group(),g=new THREE.Group(),b=new THREE.Group(),m=new THREE.MeshStandardMaterial(); b.add(new THREE.Mesh(G,m)); g.add(b); par.add(g);
   const d=makeDamage(); d.attach({g,wheels:[0,1,2,3].map(()=>[new THREE.Group()])},s); for(const [x,z,v] of [[s.front+1,0,2.4],[-s.rear-1,.6,-1.4],[s.front+1,-s.W/2,1.8]]){ d.hit({x:0,z:0,psi:0},{o:{x,z,a:0,hx:1,hz:.6,h:4,y0:0,tag:'牆'},part:'車身'},v,0,[v,0]); d.sway(.016); d.clear(); } G.dispose(); m.dispose(); }
-const hudCrack=()=>materials().hud;
+let hudM=null;
+const hudCrack=()=>hudM=hudM||new THREE.MeshBasicMaterial({map:crackTex(),transparent:true,depthWrite:false,depthTest:false,toneMapped:false});
+/* sync＝撞到就當場算完（測試用）；遊戲進行中改成分批算 */
+const mode={sync:true};
 
 /* ---------- 網格：每頂點 11 個數（位置 3、法線 3、貼圖座標 2、原始位置 3），三個頂點一面 ---------- */
 const ST=11, CAP=1.15;
 function unpack(g){const p=g.attributes.position,n=g.attributes.normal,u=g.attributes.uv,N=p.count,a=new Float32Array(N*ST);for(let i=0;i<N;i++){const k=i*ST;a[k]=a[k+8]=p.getX(i);a[k+1]=a[k+9]=p.getY(i);a[k+2]=a[k+10]=p.getZ(i);a[k+3]=n.getX(i);a[k+4]=n.getY(i);a[k+5]=n.getZ(i);a[k+6]=u.getX(i);a[k+7]=u.getY(i);}return a;}
-function pack(a,geo){const N=a.length/ST,P=new Float32Array(N*3),Q=new Float32Array(N*3),U=new Float32Array(N*2);for(let i=0;i<N;i++){const k=i*ST;P[i*3]=a[k];P[i*3+1]=a[k+1];P[i*3+2]=a[k+2];Q[i*3]=a[k+3];Q[i*3+1]=a[k+4];Q[i*3+2]=a[k+5];U[i*2]=a[k+6];U[i*2+1]=a[k+7];}
+/* 朝向算不出來（長度 0 或無效值）的頂點改用整面的朝向；整面也算不出來就朝上。不修的話會在畫面上變成大黑塊 */
+function fixN(a,i,Q){const t=(i/3|0)*3*ST,b=t+ST,c=b+ST,ux=a[b]-a[t],uy=a[b+1]-a[t+1],uz=a[b+2]-a[t+2],vx=a[c]-a[t],vy=a[c+1]-a[t+1],vz=a[c+2]-a[t+2];let x=uy*vz-uz*vy,y=uz*vx-ux*vz,z=ux*vy-uy*vx;const l=Math.sqrt(x*x+y*y+z*z);if(l>1e-12){x/=l;y/=l;z/=l;}else{x=0;y=1;z=0;}Q[i*3]=x;Q[i*3+1]=y;Q[i*3+2]=z;}
+const RAW=new WeakMap(), raw=g=>{let a=RAW.get(g);if(!a)RAW.set(g,a=unpack(g));return a;};
+function pack(a,geo){const N=a.length/ST,P=new Float32Array(N*3),Q=new Float32Array(N*3),U=new Float32Array(N*2);for(let i=0;i<N;i++){const k=i*ST;P[i*3]=a[k];P[i*3+1]=a[k+1];P[i*3+2]=a[k+2];U[i*2]=a[k+6];U[i*2+1]=a[k+7];
+    const x=a[k+3],y=a[k+4],z=a[k+5],l=x*x+y*y+z*z; if(l>.2&&l<9){const s=1/Math.sqrt(l);Q[i*3]=x*s;Q[i*3+1]=y*s;Q[i*3+2]=z*s;} else fixN(a,i,Q);}
+  geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(Q,3));geo.setAttribute('uv',new THREE.BufferAttribute(U,2));return geo;}
+function* packG(a,geo){const N=a.length/ST,P=new Float32Array(N*3),Q=new Float32Array(N*3),U=new Float32Array(N*2);for(let i=0;i<N;i++){if((i&8191)===8191)yield;const k=i*ST;P[i*3]=a[k];P[i*3+1]=a[k+1];P[i*3+2]=a[k+2];U[i*2]=a[k+6];U[i*2+1]=a[k+7];
+    const x=a[k+3],y=a[k+4],z=a[k+5],l=x*x+y*y+z*z; if(l>.2&&l<9){const s=1/Math.sqrt(l);Q[i*3]=x*s;Q[i*3+1]=y*s;Q[i*3+2]=z*s;} else fixN(a,i,Q);}
   geo.setAttribute('position',new THREE.BufferAttribute(P,3));geo.setAttribute('normal',new THREE.BufferAttribute(Q,3));geo.setAttribute('uv',new THREE.BufferAttribute(U,2));return geo;}
 /* 撞到的那一塊面太大就切細，才凹得下去。切不切只看邊的位置與長度，相鄰兩面結論一樣，不會裂開 */
-const SK=new Float64Array(3*ST*64);
-function refine(a,near,max){
+function* refine(a,near,lim){
   const NT=a.length/ST/3, flag=new Uint8Array(NT); let nk=0;
-  for(let t=0;t<NT;t++){const k=t*3*ST,q=k+ST,r=q+ST,x=(a[k]+a[q]+a[r])/3,y=(a[k+1]+a[q+1]+a[r+1])/3,z=(a[k+2]+a[q+2]+a[r+2])/3,R=Math.sqrt(Math.max((a[k]-x)**2+(a[k+1]-y)**2+(a[k+2]-z)**2,(a[q]-x)**2+(a[q+1]-y)**2+(a[q+2]-z)**2,(a[r]-x)**2+(a[r+1]-y)**2+(a[r+2]-z)**2)); if(near(x,y,z,R*2))flag[t]=1; else nk++;}
+  for(let t=0;t<NT;t++){const k=t*3*ST,q=k+ST,r=q+ST,x=(a[k]+a[q]+a[r])/3,y=(a[k+1]+a[q+1]+a[r+1])/3,z=(a[k+2]+a[q+2]+a[r+2])/3,R=Math.sqrt(Math.max((a[k]-x)**2+(a[k+1]-y)**2+(a[k+2]-z)**2,(a[q]-x)**2+(a[q+1]-y)**2+(a[q+2]-z)**2,(a[r]-x)**2+(a[r+1]-y)**2+(a[r+2]-z)**2)); if(near(x,y,z,R*2))flag[t]=1; else nk++; if((t&1023)===1023)yield;}
   let o=new Float32Array(a.length+(NT-nk)*3*ST*3), k=0; for(let t=0;t<NT;){ if(flag[t]){t++;continue;} let e=t; while(e<NT&&!flag[e])e++; o.set(a.subarray(t*3*ST,e*3*ST),k); k+=(e-t)*3*ST; t=e; }
-  const from=k/ST, F=3*ST, S=SK, cut=(p,q)=>{const x=S[p]-S[q],y=S[p+1]-S[q+1],z=S[p+2]-S[q+2],L=Math.sqrt(x*x+y*y+z*z);return L>max&&near((S[p]+S[q])/2,(S[p+1]+S[q+1])/2,(S[p+2]+S[q+2])/2,L>.3?L*.5:0);};
+  const from=k/ST, F=3*ST, S=new Float64Array(3*ST*64), cut=(p,q)=>{const x=S[p]-S[q],y=S[p+1]-S[q+1],z=S[p+2]-S[q+2],L=Math.sqrt(x*x+y*y+z*z);return L>.05&&L>lim((S[p]+S[q])/2,(S[p+1]+S[q+1])/2,(S[p+2]+S[q+2])/2,L>.3?L*.5:0);};
   const T=new Float64Array(6*ST), mid=(d,p,q)=>{for(let i=0;i<ST;i++)T[d*ST+i]=(T[p*ST+i]+T[q*ST+i])/2;const n=d*ST+3,l=Math.sqrt(T[n]**2+T[n+1]**2+T[n+2]**2)||1;T[n]/=l;T[n+1]/=l;T[n+2]/=l;};
-  for(let t=0;t<NT;t++){ if(!flag[t]) continue; for(let i=0;i<F;i++)S[i]=a[t*F+i]; let n=1;
+  for(let t=0,w=0;t<NT;t++){ if(!flag[t]) continue; if((++w&31)===0)yield; for(let i=0;i<F;i++)S[i]=a[t*F+i]; let n=1;
     const push=(x,y,z)=>{const b=n++*F;for(let i=0;i<ST;i++){S[b+i]=T[x*ST+i];S[b+ST+i]=T[y*ST+i];S[b+2*ST+i]=T[z*ST+i];}};
     while(n){ const b=--n*F, e0=n<56&&cut(b,b+ST),e1=n<56&&cut(b+ST,b+2*ST),e2=n<56&&cut(b+2*ST,b),c=e0+e1+e2;
       if(!c){ if(k+F>o.length){const w=new Float32Array(o.length*1.6|0);w.set(o);o=w;} for(let i=0;i<F;i++)o[k+i]=S[b+i]; k+=F; continue; }
@@ -1596,10 +1628,11 @@ function makeDamage(layer=L_BODY){
   let car=null, spec=null, st=new Map(), dec=[], mir=[0,0], turn=[0,0], drop=[], log=[], nod={x:0,z:0,vx:0,vz:0,rx:0,rz:0};
   const M=()=>materials();
   function inMir(x,y,z){const m=spec.mir;return Math.abs(z)>spec.W/2+.015&&Math.abs(x-m.x)<.42&&Math.abs(y-m.y)<m.h/2+.32;}
-  function edit(mesh){ let e=st.get(mesh); if(!e){e={orig:mesh.geometry,a:unpack(mesh.geometry)};st.set(mesh,e);} return e; }
+  function edit(mesh){ let e=st.get(mesh); if(!e){e={orig:mesh.geometry,a:raw(mesh.geometry).slice()};st.set(mesh,e);} return e; }
+  let ver=0, ready=null, fired=[];   // ver：外觀改過幾次；ready：預先算的那一份；fired：已經撞上、等著換上的
   function commit(mesh,e){ if(mesh.geometry!==e.orig) mesh.geometry.dispose(); mesh.geometry=pack(e.a,new THREE.BufferGeometry()); }
-  function clear(){ if(!car) return; const b=car.g.children[0]; for(const [m,e] of st){if(m.geometry!==e.orig){m.geometry.dispose();m.geometry=e.orig;}} for(const d of dec){b.remove(d);d.geometry.dispose();} st=new Map();dec=[];drop=[];mir=[0,0];turn=[0,0];log=[];nod={x:0,z:0,vx:0,vz:0,rx:0,rz:0};b.rotation.set(0,0,0);for(const w of car.wheels){w[0].rotation.x=0;w[0].visible=true;}wipe(); }
-  function attach(c,s){ if(car!==c) clear(); car=c; spec=s; clear(); }
+  function clear(){ if(!car) return; ver++; ready=null; fired=[]; const b=car.g.children[0]; for(const [m,e] of st){if(m.geometry!==e.orig){m.geometry.dispose();m.geometry=e.orig;}} for(const d of dec){b.remove(d);d.geometry.dispose();} st=new Map();dec=[];drop=[];mir=[0,0];turn=[0,0];log=[];nod={x:0,z:0,vx:0,vz:0,rx:0,rz:0};b.rotation.set(0,0,0);for(const w of car.wheels){w[0].rotation.x=0;w[0].visible=true;}wipe(); }
+  function attach(c,s){ if(car!==c) clear(); car=c; spec=s; clear(); for(const m of c.g.children[0].children) raw(m.geometry); ensure(); }
 
   /* 後照鏡：整支往被推的方向折，越重折越多 */
   function fold(q,dir,sev){
@@ -1607,76 +1640,101 @@ function makeDamage(layer=L_BODY){
     for(const mesh of car.g.children[0].children){ if(dec.includes(mesh)) continue; const e0=st.get(mesh),src=e0?e0.a:null,p=mesh.geometry.attributes.position; let hit=false; for(let i=0;i<p.count&&!hit;i++) hit=p.getZ(i)*s>0&&inMir(p.getX(i),p.getY(i),p.getZ(i)); if(!hit) continue;
       const e=edit(mesh),a=e.a; for(let k=0;k<a.length;k+=ST){ if(a[k+10]*s<=0||!inMir(a[k+8],a[k+9],a[k+10])) continue; const w=sm((Math.abs(a[k+10])-spec.W/2-.015)/.06),A=ang*w*s,c=Math.cos(A),n=Math.sin(A),dx=a[k+8]-m.x,dz=a[k+10]-hz,B=(ang-was)*w*s,cb=Math.cos(B),sb=Math.sin(B); a[k]=m.x+dx*c-dz*n;a[k+2]=hz+dx*n+dz*c;a[k+1]=a[k+9]-.16*w*(.4+sev);const nx=a[k+3],nz=a[k+5];a[k+3]=nx*cb-nz*sb;a[k+5]=nx*sb+nz*cb; }
       commit(mesh,e); }
+    ver++;
   }
 
   /* 主要入口：h＝stepCar 回傳的碰撞，p＝撞上那一刻的位置，v、w＝撞上前的車速與轉動 */
+  function calc(p,h,v,w,rel){
+    const hd=hard(h.o.tag); if(hd===null) return null; const c=contact(p,spec,h);
+    const vx=rel?rel[0]:v+w*c.z, vz=rel?rel[1]:-w*c.x, vn=Math.max(0,vx*c.nx+vz*c.nz), vt=vx*c.tx+vz*c.tz, push=h.part==='梯身前端'&&vn>TIPV, d=push?Math.max(depthOf(vn,hd),spec.tip.x-spec.front+.06):depthOf(vn,hd), sev=d>=.55?3:d>=.20?2:d>=.03?1:0;
+    return {c,hd,vx,vz,vn,vt,d,sev,key:h.key||h.o,part:h.part,info:{part:h.part,tag:h.o.tag,kmh:+(Math.hypot(vx,vz)*3.6).toFixed(1),d:+d.toFixed(3),sev,x:c.x,z:c.z,nx:c.nx,nz:c.nz}}; }
+  const isMir=h=>h.part==='左後照鏡'||h.part==='右後照鏡';
+  const same=(a,b,k)=>a&&a.key===b.key&&a.part===b.part&&a.sev===b.sev&&Math.abs(a.d-b.d)<.05*k&&Math.abs(a.c.um-b.c.um)<.06*k&&Math.abs(a.c.half-b.c.half)<.12*k&&a.c.nx*b.c.nx+a.c.nz*b.c.nz>.985;
+  /* 快撞上之前先呼叫：eta 秒後會撞到哪裡，先在空檔算好 */
+  function prep(p,h,v,w,eta,rel){ if(!car||isMir(h)) return; const j=calc(p,h,v,w,rel); if(!j) return; if(same(ready,j,1)){ready.eta=eta;return;} j.eta=eta; begin(j); ready=j; }
+  function begin(j){ j.it=dentG(j.c,j.d,j.vt,j.info,j.hd,j.vn); j.ver=ver; j.res=null; }
+  function step(j,ms){ if(j.ver!==ver) begin(j); if(j.res) return true; const t=performance.now(); for(;;){ const q=j.it.next(); if(q.done){j.res=q.value;return true;} if(performance.now()-t>ms) return false; } }
+  function work(){ if(fired.length){ if(step(fired[0],mode.lite?9:12)){apply(fired.shift());return true;} return false; } if(ready&&(!ready.res||ready.ver!==ver)) step(ready,mode.lite?(ready.eta<.6?9:5):(ready.eta<.6?11:6)); return false; }
+  /* 主要入口：碰到的當下立刻有火花、碎片、聲音；車身換成已經算好的樣子 */
   function hit(p,h,v,w,rel){
-    if(!car) return null; const hd=hard(h.o.tag); if(hd===null) return null; const t0=performance.now(), c=contact(p,spec,h);
-    const vx=rel?rel[0]:v+w*c.z, vz=rel?rel[1]:-w*c.x, vn=Math.max(0,vx*c.nx+vz*c.nz), vt=vx*c.tx+vz*c.tz, push=h.part==='梯身前端'&&vn>TIPV, d=push?Math.max(depthOf(vn,hd),spec.tip.x-spec.front+.06):depthOf(vn,hd), sev=d>=.55?3:d>=.20?2:d>=.03?1:0, info={part:h.part,tag:h.o.tag,kmh:+(Math.hypot(vx,vz)*3.6).toFixed(1),d:+d.toFixed(3),sev,x:c.x,z:c.z,nx:c.nx,nz:c.nz};
-    if(h.part==='左後照鏡'||h.part==='右後照鏡'){ fold(h.part[0]==='右'?1:0,c.nx>=.3||(Math.abs(c.nx)<.3&&v>0)?1:-1,clamp(vn/2.2+Math.abs(vt)*.2,.1,1)); info.sev=Math.max(1,sev); info.kind='鏡'; }
-    else dent(c,d,vt,info,hd,vn);
+    if(!car) return null; const t0=performance.now(), J=calc(p,h,v,w,rel); if(!J) return null; const {c,hd,vx,vz,vn,vt,sev,info}=J;
+    if(isMir(h)){ fold(h.part[0]==='右'?1:0,c.nx>=.3||(Math.abs(c.nx)<.3&&v>0)?1:-1,clamp(vn/2.2+Math.abs(vt)*.2,.1,1)); info.sev=Math.max(1,sev); info.kind='鏡'; }
+    else { let j=J; if(same(ready,J,2.2)){ j=ready; ready=null; info.pre=!!(j.res&&j.ver===ver); } else begin(j); j.live=info; j.p=p; j.t0=t0; if(mode.sync){ step(j,1e9); apply(j); } else if(info.pre&&!fired.length) apply(j); else fired.push(j); }
     if(!rel) sound(info.kind==='鏡'?1:info.sev,info.kind==='鏡',h.part);
     if(info.sev>=2&&info.kind!=='鏡'){ burst(c,p,vn,vx,vz,info.sev>2?100:70,info.sev>2&&!rel); const q=info.part; nod.rz=clamp(nod.rz-c.nx*(info.sev>2?.04:.024),-.055,.055); nod.rx=clamp(nod.rx+Math.sign(c.z)*Math.min(1,Math.abs(c.z))*(info.sev>2?.05:.03),-.065,.065);   // 車身塌向撞壞的那一邊
-      if(!rel&&(Math.abs(c.z)>.3||info.sev>2)&&q!=='梯身前端'){ const i=(c.x>spec.L/2?0:2)+(c.z>0?1:0); if(Math.abs(c.x-(i<2?spec.L:0))<2.6){ if(info.sev>2&&car.wheels[i][0].visible){ wheelOff(i,c,p); info.wheel=i; } car.wheels[i][0].rotation.x=(c.z>0?-1:1)*(info.sev>2?.42:.2); } } launch(p); }   // 旁邊的輪子歪掉
+      if(!rel&&(Math.abs(c.z)>.3||info.sev>2)&&q!=='梯身前端'){ const i=(c.x>spec.L/2?0:2)+(c.z>0?1:0); if(Math.abs(c.x-(i<2?spec.L:0))<2.6){ if(info.sev>2&&car.wheels[i][0].visible){ wheelOff(i,c,p); info.wheel=i; } car.wheels[i][0].rotation.x=(c.z>0?-1:1)*(info.sev>2?.42:.2); } } }   // 旁邊的輪子歪掉
     else if(info.sev===1&&!rel) burst(c,p,vn*.4,vx,vz,14);
     if(hd>.3) sparks(c,p,info.sev>1?70:info.sev?26:12,vn+Math.abs(vt)*.6);
     nod.vz+=-c.nx*vn*.10*hd; nod.vx+=c.nz*vn*.14*hd;
     info.ms=+(performance.now()-t0).toFixed(1); log.push(info); return info;
   }
-  function dent(c,d,vt,info,hd,vn){
+  function* dentG(c,d,vt,info,hd,vn){
     const b=car.g.children[0], y0=c.y0,y1=c.y1,half=Math.max(.05,c.half*.72),R=.28+d*1.3,um=c.um, U=(x,z)=>x*c.tx+z*c.tz, S=(x,z)=>x*c.nx+z*c.nz-c.off;
     const bodies=b.children.filter(m=>!dec.includes(m)), tip=info.part==='梯身前端';
     /* 車頭車尾撞得重時，牆再矮，上半部也會跟著往後潰縮（越高越輕） */
     const Y1=info.sev>1&&!tip&&Math.abs(c.nx)>.6?Math.max(y1,Math.min(spec.H,2.85)):y1, rise=y=>y<=y1||Y1<=y1?1:1-(info.sev>2?.30:.5)*Math.min(1,(y-y1)/(Y1-y1));
     /* 實際車身最外側在哪裡：碰撞框和外觀差幾公分時，以外觀為準 */
-    let S0=-9; for(const m of bodies){const e=st.get(m),p=m.geometry.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(y<y0-.02||y>y1+.02||Math.abs(U(x,z)-um)>half+.12||inMir(x,y,z))continue;const s=S(x,z);if(s>S0&&s<.12)S0=s;}} if(S0<-.7) S0=0;
-    const n1=(u,y)=>Math.sin(u*13.1+y*4.7+um*7)*.42+Math.sin(u*5.3-y*11.9+1.3)*.33+Math.abs(Math.sin(u*8.2+y*7.4))*.5-.25;   // 最後一項有折線，像鈑金摺痕
+    let S0=-9; for(const m of bodies){const p=m.geometry.attributes.position;for(let i=0;i<p.count;i++){ if((i&4095)===4095)yield; const x=p.getX(i),y=p.getY(i),z=p.getZ(i);if(y<y0-.02||y>y1+.02||Math.abs(U(x,z)-um)>half+.12||inMir(x,y,z))continue;const s=S(x,z);if(s>S0&&s<.12)S0=s;}} if(S0<-.7) S0=0;
+    /* 鈑金皺摺：大彎折＋兩組銳利的摺線＋一層細皺 */
+    const n1=(u,y)=>{const a=Math.sin(u*5.1+y*2.3+um*7),b=Math.sin(u*3.7-y*6.1+1.3),r=1-Math.abs(Math.sin(u*6.3+y*3.9+1.2*b)),q=1-Math.abs(Math.sin(y*8.7-u*4.1+1.5*a)),w=1-Math.abs(Math.sin(u*19+y*14+2.2*b+a));return .34*a+.26*b+.78*(r*r-.27)+.6*(q*q-.27)+.3*(w-.36);};
     const fall=(u,y)=>sm(1-Math.max(0,Math.abs(u-um)-half)/R)*sm(1-Math.max(0,y-Y1,y0-y)/.22)*rise(y);
-    const move=(x,y,z)=>{ const u=U(x,z),f=fall(u,y); if(f<=0) return 0; const g=d*f*(1+.38*n1(u,y)), s=S(x,z)-S0,t=s+g; if(t<-.1||s>.2) return 0; const q=.012+d*.10; return Math.min(g*1.15,q*Math.log(1+Math.exp(clamp(t/q,-20,40)))*.82); };   // 突出件（踏板、保險桿）最多只推到該處的凹陷深度
+    let LF=0,LG=0; const move=(x,y,z)=>{ const u=U(x,z),f=LF=fall(u,y); if(f<=0){LG=0;return 0;} const g=LG=d*f*(1+.38*n1(u,y)), s=S(x,z)-S0,t=s+g; if(t<-.1||s>.2) return 0; const q=.012+d*.10; return Math.min(g*1.15,q*Math.log(1+Math.exp(clamp(t/q,-20,40)))*.82); };   // 突出件（踏板、保險桿）最多只推到該處的凹陷深度
     const D=(x,y,z,o)=>{ const m=move(x,y,z); if(m<4e-4){o[0]=x;o[1]=y;o[2]=z;return 0;} const u=U(x,z),k=Math.sign(vt)*Math.min(.3,Math.abs(vt)*.2)*m; o[0]=x-c.nx*m+c.tx*k; o[1]=y+m*(.26*Math.sin(u*9+y*6)-.10); o[2]=z-c.nz*m+c.tz*k; return m; };
     const lo=S0-d*1.3-.05, near=(x,y,z,r)=>Math.abs(U(x,z)-um)<half+R*.85+r&&S(x,z)>lo-r&&S(x,z)<S0+.2+r&&y>y0-.16-r&&y<Y1+.16+r&&!(r<.2&&inMir(x,y,z));
-    const res=d<.02?.14:d<.2?.12:d<.55?.145:.17, P=[],o0=[0,0,0],o1=[0,0,0],o2=[0,0,0]; let maxD=0,far=0;
+    const lite=mode.lite, fine=d<.02?.12:lite?.12:.082, rough=lite?.2:.17, lim=(x,y,z,r)=>{ if(!near(x,y,z,r)) return 1e9; if(r>0) return rough; const s=S(x,z); return s>S0-d*.95-.05&&fall(U(x,z),y)>.3?fine:rough; };
+    const out=[], P=[],o0=[0,0,0],o1=[0,0,0],o2=[0,0,0]; let maxD=0,far=0;
     /* 撞得夠重就掉零件：車頭車尾掉保險桿，全毀再掉一片鈑件。零件是真正的車身面，原處往內縮並露出黑色內部 */
     const ends=Math.abs(c.nx)>.6, parts=hd<.5||tip||info.sev<2?[]:[ends?{n:'保險桿',y0:.2,y1:.98,u:half+R*.7,um}:{n:'鈑件',y0:.75,y1:1.85,u:Math.min(.6,half+R*.5),um}]; if(parts.length&&info.sev>2&&ends) parts.push({n:'鈑件',y0:1.02,y1:1.75,u:.42,um:um+(c.half>.5?.45:0)});
     for(const q of parts) q.g=[]; const inPart=(x,y,z)=>{const u=U(x,z),s=S(x,z)-S0; if(s<-.17||s>.2) return -1; for(let i=0;i<parts.length;i++){const q=parts[i]; if(y>q.y0&&y<q.y1&&Math.abs(u-q.um)<q.u) return i;} return -1;};
-    for(const m of [...bodies,...dec]){ const isDec=dec.includes(m), p=m.geometry.attributes.position; let any=false; for(let i=0;i<p.count&&!any;i+=3){const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;any=near(x,y,z,Math.max(.05,2*Math.hypot(p.getX(i)-x,p.getY(i)-y,p.getZ(i)-z)));} if(!any) continue;
-      if(isDec){ const n=m.geometry.attributes.normal; for(let i=0;i<p.count;i++){if(D(p.getX(i),p.getY(i),p.getZ(i),o0))p.setXYZ(i,...o0);} p.needsUpdate=true; continue; }
-      const e=edit(m), rf=refine(e.a,near,res), a=e.a=rf.a, mt=m.material, glass=mt.transparent&&!mt.map, text=mt.transparent&&!!mt.map, V=[],W=[];
-      for(let i=rf.from;i<a.length/ST;i++){ const k=i*ST,x=a[k],y=a[k+1],z=a[k+2]; if(inMir(a[k+8],a[k+9],a[k+10])){V.push(0);continue;} const mv=D(x,y,z,o0), u=U(x,z); V.push(sm((S(x,z)-S0+d*fall(u,y)*(1+.38*n1(u,y))+.035)/.035)*Math.pow(fall(u,y),.7)*(d<.02?.8:1)); if(!mv) continue;
+    for(const m of bodies){ yield; const p=m.geometry.attributes.position; let any=false; for(let i=0;i<p.count&&!any;i+=3){const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;any=near(x,y,z,Math.max(.05,2*Math.hypot(p.getX(i)-x,p.getY(i)-y,p.getZ(i)-z)));} if(!any) continue;
+      const e=st.get(m)||{orig:m.geometry,a:raw(m.geometry)}, rf=yield* refine(e.a,near,lim); let A=rf.a; const a=rf.a, mt=m.material, glass=mt.transparent&&!mt.map, text=mt.transparent&&!!mt.map, V=[],W=[];
+      for(let i=rf.from;i<a.length/ST;i++){ if((i&127)===0)yield; const k=i*ST,x=a[k],y=a[k+1],z=a[k+2]; if(inMir(a[k+8],a[k+9],a[k+10])){V.push(0);continue;} const mv=D(x,y,z,o0), u=U(x,z); V.push(LF>0?sm((S(x,z)-S0+LG+.035)/.035)*Math.pow(LF,.7)*(d<.02?.8:1):0); if(!mv) continue;
         /* 新法線：沿著面上兩個方向各走一小步，看推完之後朝哪裡 */
-        const nx=a[k+3],ny=a[k+4],nz=a[k+5],E=.02; let t0,t1,t2; if(Math.abs(ny)<.9){t0=-nz;t1=0;t2=nx;}else{t0=0;t1=nz;t2=-ny;} const l=Math.sqrt(t0*t0+t1*t1+t2*t2)||1; t0/=l;t1/=l;t2/=l; const b0=ny*t2-nz*t1,b1=nz*t0-nx*t2,b2=nx*t1-ny*t0;
+        const nx=a[k+3],ny=a[k+4],nz=a[k+5],E=.012; let t0,t1,t2; if(Math.abs(ny)<.9){t0=-nz;t1=0;t2=nx;}else{t0=0;t1=nz;t2=-ny;} const l=Math.sqrt(t0*t0+t1*t1+t2*t2)||1; t0/=l;t1/=l;t2/=l; const b0=ny*t2-nz*t1,b1=nz*t0-nx*t2,b2=nx*t1-ny*t0;
         D(x+t0*E,y+t1*E,z+t2*E,o1); D(x+b0*E,y+b1*E,z+b2*E,o2); const A0=o1[0]-o0[0],A1=o1[1]-o0[1],A2=o1[2]-o0[2],B0=o2[0]-o0[0],B1=o2[1]-o0[1],B2=o2[2]-o0[2],q0=A1*B2-A2*B1,q1=A2*B0-A0*B2,q2=A0*B1-A1*B0,L=Math.sqrt(q0*q0+q1*q1+q2*q2); if(L>1e-9){a[k+3]=q0/L;a[k+4]=q1/L;a[k+5]=q2/L;}
         /* 多次撞同一處：離原位最多 CAP 公尺 */
         let dx=o0[0]-a[k+8],dy=o0[1]-a[k+9],dz=o0[2]-a[k+10],r=Math.sqrt(dx*dx+dy*dy+dz*dz); if(r>CAP){dx*=CAP/r;dy*=CAP/r;dz*=CAP/r;r=CAP;} a[k]=a[k+8]+dx;a[k+1]=a[k+9]+dy;a[k+2]=a[k+10]+dz; maxD=Math.max(maxD,r); far=Math.max(far,Math.abs(u-um)-half); }
-      const gone=new Uint8Array((a.length/ST-rf.from)/3|0); if(parts.length&&!text){ const keep=[]; for(let i=rf.from,j=0;i<a.length/ST;i+=3,j++){ const k=i*ST,q=inPart((a[k+8]+a[k+ST+8]+a[k+2*ST+8])/3,(a[k+9]+a[k+ST+9]+a[k+2*ST+9])/3,(a[k+10]+a[k+ST+10]+a[k+2*ST+10])/3); if(q<0){keep.push(i);continue;} gone[j]=1; let G=parts[q].g.find(g=>g.m===mt); if(!G) parts[q].g.push(G={m:mt,v:[]}); for(let w=0;w<3*ST;w++) G.v.push(a[k+w]); }
-        if(keep.length*3<a.length/ST-rf.from){ const o=new Float32Array((rf.from+keep.length*3)*ST); o.set(a.subarray(0,rf.from*ST)); keep.forEach((i,j)=>o.set(a.subarray(i*ST,(i+3)*ST),(rf.from+j*3)*ST)); e.a=o; } }
-      commit(m,e); if(text||(glass&&d<.03)) continue;
-      const pos=[],nor=[],uv=[],col=[]; for(let i=rf.from,j=0;i<a.length/ST;i+=3,j+=3){ if(gone[j/3]||V[j]+V[j+1]+V[j+2]<.06) continue; const k=i*ST, fn=(a[k+3]+a[k+ST+3]+a[k+2*ST+3])*c.nx+(a[k+5]+a[k+ST+5]+a[k+2*ST+5])*c.nz; if(fn<.25) continue;
+      const gone=new Uint8Array((a.length/ST-rf.from)/3|0); if(parts.length&&!text){ const keep=[]; for(let i=rf.from,j=0;i<a.length/ST;i+=3,j++){ if((j&255)===255)yield; const k=i*ST,q=inPart((a[k+8]+a[k+ST+8]+a[k+2*ST+8])/3,(a[k+9]+a[k+ST+9]+a[k+2*ST+9])/3,(a[k+10]+a[k+ST+10]+a[k+2*ST+10])/3); if(q<0){keep.push(i);continue;} gone[j]=1; let G=parts[q].g.find(g=>g.m===mt); if(!G) parts[q].g.push(G={m:mt,v:[]}); for(let w=0;w<3*ST;w++) G.v.push(a[k+w]); }
+        if(keep.length*3<a.length/ST-rf.from){ const o=new Float32Array((rf.from+keep.length*3)*ST); o.set(a.subarray(0,rf.from*ST)); keep.forEach((i,j)=>o.set(a.subarray(i*ST,(i+3)*ST),(rf.from+j*3)*ST)); A=o; } }
+      yield; out.push({m,e,a:A,geo:yield* packG(A,new THREE.BufferGeometry())}); yield; if(text||(glass&&d<.03)) continue;
+      const pos=[],nor=[],uv=[],col=[]; for(let i=rf.from,j=0;i<a.length/ST;i+=3,j+=3){ if((j&511)===0)yield; if(gone[j/3]||V[j]+V[j+1]+V[j+2]<.06) continue; const k=i*ST, fn=(a[k+3]+a[k+ST+3]+a[k+2*ST+3])*c.nx+(a[k+5]+a[k+ST+5]+a[k+2*ST+5])*c.nz; if(fn<.12) continue;
         for(let q=0;q<3;q++){const w=k+q*ST,u=U(a[w+8],a[w+10]);pos.push(a[w]+a[w+3]*.003,a[w+1]+a[w+4]*.003,a[w+2]+a[w+5]*.003);nor.push(a[w+3],a[w+4],a[w+5]);uv.push(...(glass?[clamp((u-um)/1.3+.5,0,1),clamp((a[w+9]-(Y1>y1?1.9:(y0+y1)/2))/1.3+.5,0,1)]:[u/.85+um,a[w+9]/.85]));col.push(1,1,1,V[j+q]);} }
       if(pos.length) P.push([glass?'crack':Math.abs(vt)>vn*.5||d<.02?'scratch':'chip',pos,nor,uv,col]); }
-    for(const [k,pos,nor,uv,col] of P){ const g=new THREE.BufferGeometry(); for(const [n,v,z] of [['position',pos,3],['normal',nor,3],['uv',uv,2],['color',col,4]]) g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(v),z)); const m=new THREE.Mesh(g,M()[k]); m.layers.set(layer); m.receiveShadow=true; b.add(m); dec.push(m); if(dec.length>48){const x=dec.shift();b.remove(x);x.geometry.dispose();} }
-    info.parts=[]; for(const q of parts){ const n=q.g.reduce((s,g)=>s+g.v.length/ST/3,0); if(n<12) continue; info.parts.push(q.n); const pos=[],nor=[]; for(const g of q.g)for(let i=0;i<g.v.length;i+=ST){pos.push(g.v[i]-c.nx*.09,g.v[i+1],g.v[i+2]-c.nz*.09);nor.push(g.v[i+3],g.v[i+4],g.v[i+5]);}
-      const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3)); G.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(nor),3)); const h=new THREE.Mesh(G,fxMats().hole); h.layers.set(layer); h.receiveShadow=true; b.add(h); dec.push(h); drop.push({g:q.g,c}); }
-    info.max=+maxD.toFixed(3); info.far=+far.toFixed(2); info.scr=P.length;
+    const geoOf=(l)=>{const g=new THREE.BufferGeometry();for(const [n,v,z] of l)g.setAttribute(n,new THREE.BufferAttribute(new Float32Array(v),z));return g;}, decs=[], holes=[], drops=[], names=[];
+    for(const [k,pos,nor,uv,col] of P){ decs.push([k,geoOf([['position',pos,3],['normal',fixAll(nor),3],['uv',uv,2],['color',col,4]])]); yield; }
+    for(const q of parts){ const n=q.g.reduce((s,g)=>s+g.v.length/ST/3,0); if(n<12) continue; names.push(q.n); const pos=[],nor=[],uv=[]; for(const g of q.g)for(let i=0;i<g.v.length;i+=ST){pos.push(g.v[i]-c.nx*.09,g.v[i+1],g.v[i+2]-c.nz*.09);nor.push(g.v[i+3],g.v[i+4],g.v[i+5]);uv.push(U(g.v[i+8],g.v[i+10])/1.15,g.v[i+9]/1.15);}
+      holes.push(geoOf([['position',pos,3],['normal',fixAll(nor),3],['uv',uv,2]])); yield; drops.push(yield* shape(q.g,c)); yield; }
+    return {out,decs,holes,drops,names,D,maxD,far}; }
+  const fixAll=n=>{for(let i=0;i<n.length;i+=3){const l=Math.sqrt(n[i]*n[i]+n[i+1]*n[i+1]+n[i+2]*n[i+2]);if(l>.4&&l<3){n[i]/=l;n[i+1]/=l;n[i+2]/=l;}else{n[i]=0;n[i+1]=1;n[i+2]=0;}}return n;};
+  /* 把算好的結果換到車上 */
+  function apply(j){ const {out,decs,holes,drops,names,D,maxD,far}=j.res,b=car.g.children[0],info=j.live,o0=[0,0,0]; ver++;
+    for(const m of dec){ const p=m.geometry.attributes.position; let ch=false; for(let i=0;i<p.count;i++)if(D(p.getX(i),p.getY(i),p.getZ(i),o0)){p.setXYZ(i,o0[0],o0[1],o0[2]);ch=true;} if(ch)p.needsUpdate=true; }
+    for(const q of out){ st.set(q.m,q.e); q.e.a=q.a; if(q.m.geometry!==q.e.orig) q.m.geometry.dispose(); q.m.geometry=q.geo; }
+    const add=(g,mt)=>{const m=new THREE.Mesh(g,mt);m.layers.set(layer);m.receiveShadow=true;b.add(m);dec.push(m);if(dec.length>48){const x=dec.shift();b.remove(x);x.geometry.dispose();}}; for(const [k,g] of decs) add(g,M()[k]); for(const g of holes) add(g,fxMats().hole);
+    drop.push(...drops); info.parts=names; info.max=+maxD.toFixed(3); info.far=+far.toFixed(2); info.scr=decs.length; info.late=+(performance.now()-j.t0).toFixed(0); launch(j.p);
   }
   /* ---------- 碎片與煙：碎片噴出、落地後留在原地；車頭撞毀時引擎冒煙 ---------- */
   const NS=innerWidth<=760?90:210; let fx=null, sh=[], puffs=[], smoke=null, ns=0; const mt4=new THREE.Matrix4(),qt=new THREE.Quaternion(),eu=new THREE.Euler(),v3=new THREE.Vector3(),sc=new THREE.Vector3(),col=new THREE.Color();
-  function ensure(){ if(fx) return fx; const {shard,puff}=fxMats(); fx=new THREE.Group(); const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.BufferAttribute(new Float32Array([-.5,0,-.3,.45,.05,-.42,.1,.13,.08, .45,.05,-.42,.5,-.02,.3,.1,.13,.08, .5,-.02,.3,-.2,.03,.5,.1,.13,.08, -.2,.03,.5,-.5,0,-.3,.1,.13,.08]),3)); G.computeVertexNormals();
+  function ensure(){ if(fx) return fx; const {shard,puff}=fxMats(); fx=new THREE.Group(); const G=new THREE.BufferGeometry(); { const R=rng(9),n=11,o=Array.from({length:n},(_,i)=>{const a=i/n*6.2832,q=.34+R()*.24,x=Math.cos(a)*q*1.25,z=Math.sin(a)*q*.7;return [x,.16*x*x+(R()-.5)*.05,z];}),v=[]; for(let i=0;i<n;i++){const p=o[i],q=o[(i+1)%n];v.push(0,.015,0,q[0],q[1],q[2],p[0],p[1],p[2]);} G.setAttribute('position',new THREE.BufferAttribute(new Float32Array(v),3)); } G.computeVertexNormals();
     const im=fx.im=new THREE.InstancedMesh(G,shard,NS); im.setColorAt(0,col.set(0xffffff)); im.frustumCulled=false; im.castShadow=im.receiveShadow=true; im.count=0; fx.add(im);
     for(let i=0;i<46;i++){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(3),3)); const q=new THREE.Points(g,puff.clone()); q.visible=false; q.frustumCulled=false; q.t=9; q.life=1; fx.add(q); puffs.push(q); } return fx; }
   const world=(p,x,z)=>[p.x+x*Math.cos(p.psi)+z*Math.sin(p.psi),p.z-x*Math.sin(p.psi)+z*Math.cos(p.psi)], rn=Math.random;
   function emit(x,y,z,o){ const q=puffs.find(q=>q.t>=q.life); if(!q) return; Object.assign(q,{t:0,life:o.life,vx:(rn()-.5)*o.s,vy:o.up*(.7+rn()*.6),vz:(rn()-.5)*o.s,s0:o.s0,s1:o.s1,al:o.al}); q.position.set(x+(rn()-.5)*.5,y,z+(rn()-.5)*.5); q.material.color.set(o.c); q.visible=true; }
   function burst(c,p,vn,vx,vz,n=70,fire=false){ ensure(); const big0=n>40; if(innerWidth<=760) n=n>>1; if(fx.parent!==car.g.parent) car.g.parent.add(fx); const red=!/救護車|旁車/.test(spec.name),pal=red?[0xa80f14,0xa80f14,0x7d0b10,0x1a1b1d,0x8f9498,0xbfd4e2]:[0xe9ebec,0xe9ebec,0xc9ccce,0x1a1b1d,0x8f9498,0xbfd4e2], y0=Math.max(.35,c.y0), y1=Math.min(c.y1,2.1);
     for(let i=0;i<n;i++){ const k=ns%NS; ns++; const u=(rn()-.5)*2*(c.half+.35), [x,z]=world(p,c.x+c.tx*u-c.nx*.15,c.z+c.tz*u-c.nz*.15), a=(rn()-.5)*2.6, sp=(.6+rn()*2.2)*(.5+vn*.45), [dx,dz]=world({x:0,z:0,psi:p.psi},-c.nx*sp*.35+c.tx*a,-c.nz*sp*.35+c.tz*a), big=i<n*.12;
-      sh[k]={x,y:c.y0>2?c.y0:y0+rn()*Math.max(.2,y1-y0),z,vx:dx,vy:.6+rn()*2.6,vz:dz,r:[rn()*6,rn()*6,rn()*6],w:[(rn()-.5)*16,(rn()-.5)*16,(rn()-.5)*16],s:big?.34+rn()*(fire?.6:.32):.04+rn()*.11,rest:false}; fx.im.setColorAt(k,col.set(pal[i%pal.length])); }
+      sh[k]={x,y:c.y0>2?c.y0:y0+rn()*Math.max(.2,y1-y0),z,vx:dx,vy:.6+rn()*2.6,vz:dz,r:[rn()*6,rn()*6,rn()*6],w:[(rn()-.5)*16,(rn()-.5)*16,(rn()-.5)*16],s:big?.26+rn()*(fire?.36:.22):.035+rn()*.10,rest:false}; fx.im.setColorAt(k,col.set(pal[i%pal.length])); }
     fx.im.count=Math.min(NS,ns); fx.im.instanceColor.needsUpdate=true;
     const [X,Z]=world(p,c.x,c.z); for(let i=0;i<(big0?10:3);i++) emit(X,.5+rn(),Z,{life:1.1+rn()*.7,s:2.2,up:.5,s0:.5,s1:2.3,al:.42,c:0xb9b2a8});
     if(big0&&c.nx>.5&&c.y0<2) smoke={fire,x:c.x-.55,z:clamp(c.z,-.5,.5),y:Math.min(1.5,spec.H*.45),t:0,n:0,p}; }
   /* 脫落的零件、輪子、火花 */
   let loose=[],wh=[],sp=[],line=null; const NL=140,UP=new THREE.Vector3(0,1,0);
   function show(){ ensure(); if(fx.parent!==car.g.parent) car.g.parent.add(fx); }
-  function launch(p){ if(!drop.length) return; show(); for(const {g,c} of drop){ let x0=9,x1=-9,y0=9,y1=-9,z0=9,z1=-9,sm0=9,sm1=-9; for(const q of g)for(let i=0;i<q.v.length;i+=ST){const X=q.v[i+8],Y=q.v[i+9],Z=q.v[i+10],s=X*c.nx+Z*c.nz;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);z0=Math.min(z0,Z);z1=Math.max(z1,Z);sm0=Math.min(sm0,s);sm1=Math.max(sm1,s);}
-      const C=[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],G=new THREE.Group(); for(const q of g){ const a=new Float32Array(q.v); for(let i=0;i<a.length;i+=ST){ const u=(a[i+8]-C[0])*c.tx+(a[i+10]-C[2])*c.tz,bend=-.16*u*u+.025*Math.sin(u*9+a[i+9]*7); a[i]=a[i+8]-C[0]+c.nx*bend;a[i+1]=a[i+9]-C[1]+.05*Math.sin(u*2.6);a[i+2]=a[i+10]-C[2]+c.nz*bend; } const geo=pack(a,new THREE.BufferGeometry()); geo.computeVertexNormals(); /* 用撞擊前的完整形狀再輕微彎折，才認得出是保險桿 */ for(const mt of [q.m,fxMats().back]){const m=new THREE.Mesh(geo,mt);m.castShadow=m.receiveShadow=true;G.add(m);} }
+  /* 脫落零件的外形：用撞擊前的完整形狀再輕微彎折，才認得出是保險桿（和車損一起預先算好） */
+  function* shape(g,c){ let x0=9,x1=-9,y0=9,y1=-9,z0=9,z1=-9,sm0=9,sm1=-9,cnt=0; for(const q of g)for(let i=0;i<q.v.length;i+=ST){const X=q.v[i+8],Y=q.v[i+9],Z=q.v[i+10],s=X*c.nx+Z*c.nz;x0=Math.min(x0,X);x1=Math.max(x1,X);y0=Math.min(y0,Y);y1=Math.max(y1,Y);z0=Math.min(z0,Z);z1=Math.max(z1,Z);sm0=Math.min(sm0,s);sm1=Math.max(sm1,s);if((++cnt&4095)===0)yield;}
+    const C=[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2],geos=[]; for(const q of g){ const n=q.v.length/ST,P=new Float32Array(n*3),UV=new Float32Array(n*2); for(let i=0;i<n;i++){ if((i&2047)===2047)yield; const k=i*ST,u=(q.v[k+8]-C[0])*c.tx+(q.v[k+10]-C[2])*c.tz,bend=-.16*u*u+.025*Math.sin(u*9+q.v[k+9]*7); P[i*3]=q.v[k+8]-C[0]+c.nx*bend;P[i*3+1]=q.v[k+9]-C[1]+.05*Math.sin(u*2.6);P[i*3+2]=q.v[k+10]-C[2]+c.nz*bend;UV[i*2]=q.v[k+6];UV[i*2+1]=q.v[k+7]; }
+      const geo=new THREE.BufferGeometry(); geo.setAttribute('position',new THREE.BufferAttribute(P,3)); geo.setAttribute('uv',new THREE.BufferAttribute(UV,2)); yield; geo.computeVertexNormals(); fixAll(geo.attributes.normal.array); geos.push([geo,q.m]); yield; }
+    return {geos,C,c,sm0,sm1}; }
+  function launch(p){ if(!drop.length) return; show(); for(const {geos,C,c,sm0,sm1} of drop){ const G=new THREE.Group(); for(const [geo,m0] of geos)for(const mt of [m0,fxMats().back]){const m=new THREE.Mesh(geo,mt);m.castShadow=m.receiveShadow=true;G.add(m);}
       const [X,Z]=world(p,C[0],C[2]),sd=(loose.length%2?-1:1)*(c.um*(c.tx+c.tz)>=0?1:-1),r=Math.min(.35,(sm1-sm0)/2)+.02,vy=2.3+rn()*1.1,T=(vy+Math.sqrt(vy*vy+19.6*Math.max(.05,C[1]-r)))/9.8,k=2.0+rn()*1.0,D=world({x:0,z:0,psi:p.psi},c.tx*sd*k-c.nx*.5,c.tz*sd*k-c.nz*.5);
       G.position.set(X,C[1],Z); G.quaternion.setFromAxisAngle(UP,p.psi); const N=new THREE.Vector3(c.nx,0,c.nz).applyQuaternion(G.quaternion),q1=new THREE.Quaternion().setFromUnitVectors(N,UP).multiply(G.quaternion).premultiply(new THREE.Quaternion().setFromAxisAngle(UP,(rn()-.5)*1.6)); fx.add(G); loose.push({G,q0:G.quaternion.clone(),q1,x:X,y:C[1],z:Z,vx:D[0],vz:D[1],vy,T,t:0,r}); } drop=[]; }
   function wheelOff(i,c,p){ show(); const w=car.wheels[i],R=spec.r||.4,[X,Z]=world(p,w[0].position.x,w[0].position.z),o=new THREE.Group(),s=w[1].clone(true); s.traverse(m=>m.layers.set(0)); w[0].visible=false; o.rotation.order='YXZ'; o.add(s); const side=i%2?1:-1,[dx,dz]=world({x:0,z:0,psi:p.psi},-c.nx*.55,side),v=2.3; o.position.set(X,R,Z); o.rotation.y=Math.atan2(-dz,dx); fx.add(o); wh.push({o,s,R,vx:dx*v,vz:dz*v,v:v*Math.hypot(dx,dz),t:0,lean:side}); }
@@ -1696,11 +1754,11 @@ function makeDamage(layer=L_BODY){
     return mv; }
   function wipe(){ if(!fx) return; for(const q of loose){fx.remove(q.G);q.G.traverse(m=>{if(m.isMesh)m.geometry.dispose();});} for(const w of wh) fx.remove(w.o); loose=[];wh=[];sp=[]; if(line) line.visible=false; sh=[];ns=0;smoke=null;fx.im.count=0; for(const q of puffs){q.visible=false;q.t=9;} if(fx.parent) fx.parent.remove(fx); }
   /* 撞擊時車身晃一下（只有外觀） */
-  function sway(dt){ if(!car) return false; const n=nod, fly=fxTick(Math.min(dt,.05)); if(Math.abs(n.x-n.rx)+Math.abs(n.z-n.rz)+Math.abs(n.vx)+Math.abs(n.vz)<2e-4) return fly; dt=Math.min(dt,.03); for(const [q,v] of [['x','vx'],['z','vz']]){n[v]+=(-190*(n[q]-n['r'+q])-11*n[v])*dt;n[q]+=n[v]*dt;} car.g.children[0].rotation.set(n.x,0,n.z); return true; }
-  return {attach,clear,hit,sway,get mir(){return mir},get log(){return log},get decals(){return dec.length},get loose(){return {零件:loose.length,輪:wh.length,火花:sp.length}},stat(){let m=0,t=0;for(const [k,e] of st){t+=e.a.length/ST/3;for(let i=0;i<e.a.length;i+=ST)m=Math.max(m,Math.hypot(e.a[i]-e.a[i+8],e.a[i+1]-e.a[i+9],e.a[i+2]-e.a[i+10]));}return {meshes:st.size,tris:t,max:+m.toFixed(3),decals:dec.length};}};
+  function sway(dt){ if(!car) return false; const did=work(), n=nod, fly=fxTick(Math.min(dt,.05))||did; if(Math.abs(n.x-n.rx)+Math.abs(n.z-n.rz)+Math.abs(n.vx)+Math.abs(n.vz)<2e-4) return fly; dt=Math.min(dt,.03); for(const [q,v] of [['x','vx'],['z','vz']]){n[v]+=(-190*(n[q]-n['r'+q])-11*n[v])*dt;n[q]+=n[v]*dt;} car.g.children[0].rotation.set(n.x,0,n.z); return true; }
+  return {attach,clear,hit,prep,sway,get wait(){return fired.length},get mir(){return mir},get log(){return log},get decals(){return dec.length},get loose(){return {零件:loose.length,輪:wh.length,火花:sp.length}},stat(){let m=0,t=0;for(const [k,e] of st){t+=e.a.length/ST/3;for(let i=0;i<e.a.length;i+=ST)m=Math.max(m,Math.hypot(e.a[i]-e.a[i+8],e.a[i+1]-e.a[i+9],e.a[i+2]-e.a[i+10]));}return {meshes:st.size,tris:t,max:+m.toFixed(3),decals:dec.length};}};
 }
 
-return {TIPV,LEVEL,depthOf,contact,primer,warmUp,hudCrack,unlock,makeDamage};
+return {TIPV,LEVEL,depthOf,contact,primer,warmUp,hudCrack,mode,unlock,makeDamage};
 })();
 const __yard_main=(()=>{
 /* 停車練習主控：模式切換、關卡擺設、五個視角、後照鏡、操作與提示。操作教學（A）的資料一律不改。 */
@@ -1708,7 +1766,7 @@ const THREE=__Y0;
 const {YARD,LEVELS,buildLevel,CAR}=__yard_levels;
 const {VEH,VKEYS,DEG,newState,stepCar,parkState,collide,toW,toL,arc,radius}=__yard_physics;
 const {buildScene}=__yard_scene;
-const {TIPV,makeDamage,unlock,primer,warmUp,hudCrack,LEVEL}=__yard_damage;
+const {mode:dmgMode,TIPV,makeDamage,unlock,primer,warmUp,hudCrack,LEVEL}=__yard_damage;
 const {bakeLadder,loadGlb,peerOf,setPose,makeCab,makeCar,makeCones,L_WORLD,L_BODY,L_CAB}=__yard_cars;
 
 const CSS=`
@@ -1808,13 +1866,16 @@ function initYard(ctx){
   /* 旁車多包一層，車損只動裡面那層 */
   function wrap(m){ const g=new THREE.Group(); g.position.copy(m.position); g.rotation.copy(m.rotation); m.position.set(0,0,0); m.rotation.set(0,0,0); g.add(m); return g; }
   /* 被撞的東西：三角錐飛走（障礙也拿掉），旁邊的車跟著凹 */
-  function struck(o,v0,w0,part){ const e=look.get(o); if(!e) return;
+  function struck(o,v0,w0,part,p=pNow(),eta=-1){ const e=look.get(o); if(!e||eta>=0&&e.cone) return;   // eta≥0：還沒撞上，只先算
     if(e.cone){ const i=lev.obs.indexOf(o); if(i>=0) lev.obs.splice(i,1); const [lx,lz]=toL(p,o.x,o.z),sp=v0+w0*lz,sz=-w0*lx,c=Math.cos(p.psi),n=Math.sin(p.psi),k=1.5; fly.push({m:e.cone,o,q:e.q,vx:(sp*c+sz*n)*k,vz:(-sp*n+sz*c)*k,vy:1.1+Math.abs(v0)*.7,t:0}); return; }
-    if(!e.d){ e.d=makeDamage(L_WORLD); e.d.attach(e.v,e.spec); } othO=e.d;
+    if(!e.d){ e.d=makeDamage(L_WORLD); e.d.attach(e.v,e.spec); } if(eta<0) othO=e.d;
     /* 用車上真的碰到的那一塊去撞旁車：後照鏡只刮到鏡子的高度，梯身只撞到高處 */
     const s=spec,M=s.mir,mr=/後照鏡/.test(part),sd=part[0]==='右'?1:-1,b=mr?[M.x-.1,M.x+.1,sd*M.z-M.w/2-.05,sd*M.z+M.w/2+.05,M.y-M.h/2,M.y+M.h/2]:part==='梯身前端'?[s.front,s.tip.x+.03,-s.tip.w/2,s.tip.w/2,s.tip.y0,s.tip.y1]:[-s.rear-.03,s.front+.03,-s.W/2-.03,s.W/2+.03,0,s.H],[X,Z]=toW(p,(b[0]+b[1])/2,(b[2]+b[3])/2),me={x:X,z:Z,a:p.psi,hx:(b[1]-b[0])/2,hz:(b[3]-b[2])/2,h:b[5],y0:b[4],tag:mr?'後照鏡':'牆'};
     const [lx,lz]=toL(p,o.x,o.z),d=Math.hypot(lx,lz)||1,r=Math.min(1,s.front/d),fx=v0+w0*lz*r,fz=-w0*lx*r,c=Math.cos(p.psi),n=Math.sin(p.psi),wx=fx*c+fz*n,wz=-fx*n+fz*c,C=Math.cos(e.pose.psi),N=Math.sin(e.pose.psi);
-    e.d.hit(e.pose,{o:me,part:'車身'},0,0,[-(wx*C-wz*N),-(wx*N+wz*C)]); }
+    const hh={o:me,part:'車身',key:o},rel=[-(wx*C-wz*N),-(wx*N+wz*C)]; if(eta<0) e.d.hit(e.pose,hh,0,0,rel); else e.d.prep(e.pose,hh,0,0,eta,rel); }
+  const pNow=()=>p;
+  /* 照目前的操作往前推算約 2.4 秒：會撞到什麼就先把車損算好，碰到的當下不必停下來算 */
+  let pc=0; function predict(inp){ if(++pc%5||Math.abs(p.v)<.1) return; const q={...p},n=Math.min(720,290*SPD); for(let i=0;i<n;i++){ const v0=q.v,w0=q.v*Math.tan(q.st)/spec.L,h=stepCar(q,spec,inp,lev.obs,H); if(h){ const eta=i*H/SPD; dmg.prep(q,h,v0,w0,eta); struck(h.o,v0,w0,h.part,q,eta); return; } } }
   function flyTick(dt){ let mv=false; for(const f of fly){ if(f.t>=2.2) continue; mv=true; f.t+=dt; f.vy-=9.8*dt; const m=f.m; m.position.x+=f.vx*dt;m.position.z+=f.vz*dt;m.position.y+=f.vy*dt; const L=Math.hypot(f.vx,f.vz)||1, a=Math.min(1.45,f.t*4.2); m.quaternion.setFromAxisAngle(A.set(f.vz/L,0,-f.vx/L),a); if(m.position.y<(a>1?.14:0)){m.position.y=a>1?.14:0;f.vy*=-.3;f.vx*=.72;f.vz*=.72;} if(f.t>=2.2&&m.position.y<.3) m.position.y=.14; } return mv; }
   function mend(){ oths().forEach(d=>d.clear()); othO=null; for(const f of fly){ f.m.position.set(f.q.x,0,f.q.z); f.m.quaternion.identity(); if(!lev.obs.includes(f.o)) lev.obs.push(f.o); } fly=[]; }
   function reset(){ dmg.clear(); mend(); p=newState(...lev.start); okT=0; done=false; aim=null; play=null; yaw=pitch=0; acc=0; shadowDirty=true; frameM.color.set(0x2f7fd6); say(''); follow0(); }
@@ -1852,7 +1913,7 @@ function initYard(ctx){
   /* ---------- 後照鏡：鏡面位置往車後看，畫到貼圖後左右翻轉 ---------- */
   const rtOf=()=>new THREE.WebGLRenderTarget(8,8,{samples:4,type:THREE.HalfFloatType});
   const rts=[rtOf(),rtOf()], mcam=new THREE.PerspectiveCamera(40,1,.12,900); mcam.layers.enable(L_BODY);
-  const hud=new THREE.Scene(), hcam=new THREE.OrthographicCamera(0,1,1,0,-5,5), hq=[0,1].map(q=>{ const g=new THREE.Group(), f=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape()),new THREE.MeshBasicMaterial({color:0x0c0e11,toneMapped:false})), m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({map:rts[q].texture})); m.position.z=1; const k=new THREE.Mesh(m.geometry,hudCrack()); k.position.z=2; k.visible=false; g.add(f,m,k); hud.add(g); return {g,f,m,k,key:''}; });
+  const hud=new THREE.Scene(), hcam=new THREE.OrthographicCamera(0,1,1,0,-5,5), hq=[0,1].map(q=>{ const g=new THREE.Group(), f=new THREE.Mesh(new THREE.ShapeGeometry(new THREE.Shape()),new THREE.MeshBasicMaterial({color:0x0c0e11,toneMapped:false})), m=new THREE.Mesh(new THREE.BufferGeometry(),new THREE.MeshBasicMaterial({map:rts[q].texture})); m.position.z=1; const k=new THREE.Mesh(m.geometry,m.material); k.position.z=2; k.visible=false; g.add(f,m,k); hud.add(g); return {g,f,m,k,key:''}; });
   const rr=(w,h,r,flip)=>{const s=new THREE.Shape(),x=w/2,y=h/2;s.moveTo(-x+r,-y);s.lineTo(x-r,-y);s.quadraticCurveTo(x,-y,x,-y+r);s.lineTo(x,y-r);s.quadraticCurveTo(x,y,x-r,y);s.lineTo(-x+r,y);s.quadraticCurveTo(-x,y,-x,y-r);s.lineTo(-x,-y+r);s.quadraticCurveTo(-x,-y,-x+r,-y);const g=new THREE.ShapeGeometry(s,8),u=g.attributes.uv,P=g.attributes.position;for(let i=0;i<u.count;i++){const a=P.getX(i)/w+.5;u.setXY(i,flip?1-a:a,P.getY(i)/h+.5);}return g;};
   function mirrorRect(q){ // 回傳 [中心x,中心y,寬,高]（像素，y 由下往上）；null＝這個視角不顯示
     const W=innerWidth,H=innerHeight,a=spec.mir.w/spec.mir.h,s=q?1:-1,nar=W<=760;
@@ -1916,7 +1977,7 @@ function initYard(ctx){
     if(R[0]||R[1]){ const ac=renderer.autoClear; renderer.autoClear=true; R.forEach((r,q)=>{ if(r) renderMirror(q,r[2],r[3]); }); renderer.autoClear=ac; }
     if(gray){ const bg=scene.overrideMaterial; scene.overrideMaterial=grayM; renderer.render(scene,cam); scene.overrideMaterial=bg; } else ctx.draw();
     if(R[0]||R[1]){ hcam.right=innerWidth; hcam.top=innerHeight; hcam.updateProjectionMatrix();
-      R.forEach((r,q)=>{const h=hq[q];h.g.visible=!!r;if(!r)return;h.k.visible=dmg.mir[q]>0;const key=r.join();if(key!==h.key){h.key=key;h.f.geometry.dispose();h.m.geometry.dispose();const c=Math.min(r[2],r[3])*.16;h.k.geometry=h.m.geometry=rr(r[2],r[3],c,true);h.f.geometry=rr(r[2]+14,r[3]+14,c+6,false);h.g.position.set(r[0],r[1],0);}});
+      R.forEach((r,q)=>{const h=hq[q];h.g.visible=!!r;if(!r)return;h.k.visible=dmg.mir[q]>0;if(h.k.visible)h.k.material=hudCrack();const key=r.join();if(key!==h.key){h.key=key;h.f.geometry.dispose();h.m.geometry.dispose();const c=Math.min(r[2],r[3])*.16;h.k.geometry=h.m.geometry=rr(r[2],r[3],c,true);h.f.geometry=rr(r[2]+14,r[3]+14,c+6,false);h.g.position.set(r[0],r[1],0);}});
       const ac=renderer.autoClear; renderer.autoClear=false; renderer.clearDepth(); renderer.render(hud,hcam); renderer.autoClear=ac; }
   }
 
@@ -1939,12 +2000,14 @@ function initYard(ctx){
       if(left===null) left=p.dist; const r=Math.abs(d)-(p.dist-left); if(r<=.004){i++;left=null;return {...none,brake:true,aim:a};}
       const vm=d>0?spec.vF:spec.vR, vt=Math.min(vm,Math.sqrt(.9*r)+.01); return {...none,aim:a,thr:Math.sign(d)*Math.max(.01,vt/vm)}; }; }
   function stat(){ const k=Math.abs(p.v*3.6), a=p.st/DEG, e=$('ystat'), t=`<span>${p.v>.02?'前進':p.v<-.02?'倒車':'停止'}</span> ${k.toFixed(1)} km/h<span>車輪</span> ${Math.abs(a)<.5?'正':(a>0?'左 ':'右 ')+Math.abs(a).toFixed(0)+'°'}`; if(e.dataset.t!==t){e.dataset.t=t;e.innerHTML=t;} $('yw').setAttribute('transform',`rotate(${(-a/spec.steer*spec.turns*360).toFixed(1)})`); }
-  let SPD=1;
+  let SPD=1, li0=none;   // li0：最近一次的操作，預測用
   function frame(dt){
     if(busy||!car||!lev) return; acc=Math.min(acc+dt*SPD,.1*SPD);
-    while(acc>=H){ acc-=H; let inp; if(play){inp=play();if(!inp){play=null;inp=none;}} else inp=input(); tick(inp); }
+    dmgMode.sync=false; dmgMode.lite=innerWidth<=760;
+    while(acc>=H){ acc-=H; let inp; if(play){inp=play();if(!inp){play=null;inp=none;}} else inp=input(); tick(inp); li0=inp; }
+    predict(li0);
     if(msgT>0&&(msgT-=dt)<=0&&!done) say('');
-    if([dmg.sway(dt),...oths().map(d=>d.sway(dt)),flyTick(dt)].some(Boolean)) shadowDirty=true;
+    if([dmg.sway(dt),...oths().map(d=>d.sway(dt)),flyTick(dt)].some(Boolean)) shadowDirty=true; dmgMode.sync=true;
     stat(); render();
   }
 
@@ -2763,7 +2826,7 @@ try{ if(innerWidth>760){ const b='three/addons/postprocessing/';
   const [a1,a2,a3,a4,a5]=await Promise.all([import(b+'EffectComposer.js'),import(b+'RenderPass.js'),import(b+'GTAOPass.js'),import(b+'OutputPass.js'),import(b+'UnrealBloomPass.js')]);
   const c=new a1.EffectComposer(renderer,new THREE.WebGLRenderTarget(innerWidth,innerHeight,{samples:4,type:THREE.HalfFloatType}));
   c.addPass(new a2.RenderPass(scene,cam)); const ao=new a3.GTAOPass(scene,cam,innerWidth,innerHeight); ao.updateGtaoMaterial({radius:.45,distanceExponent:1.4,thickness:1,scale:1.25,samples:16}); ao.blendIntensity=.95;
-  c.addPass(ao); c.addPass(new a5.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.3,.5,2.2)); c.addPass(new a4.OutputPass()); c.setPixelRatio(renderer.getPixelRatio()); c.setSize(innerWidth,innerHeight); aoHalf(c); composer=c; } }catch(e){ composer=null; console.warn('AO off',e); }
+  c.addPass(ao); const bl=new a5.UnrealBloomPass(new THREE.Vector2(innerWidth,innerHeight),.3,.5,2.2), hp=bl.materialHighPassFilter, tx='vec4 texel = texture2D( tDiffuse, vUv );'; if(hp.fragmentShader.includes(tx)) hp.fragmentShader=hp.fragmentShader.replace(tx,tx+' texel=min(max(texel,vec4(0.)),vec4(60.));'); else console.warn('光暈防壞點沒有裝上'); c.addPass(bl);   /* 壞點不擋掉會被光暈擴散成大黑塊 */ c.addPass(new a4.OutputPass()); c.setPixelRatio(renderer.getPixelRatio()); c.setSize(innerWidth,innerHeight); aoHalf(c); composer=c; } }catch(e){ composer=null; console.warn('AO off',e); }
 const draw=()=>{ (composer&&renderOn)?composer.render():renderer.render(scene,cam); };
 function fxUpd(now){ const on=S.pto&&!S.estop, t=now/1000; flash.forEach((m,i)=>{ const ph=(t*1.4+i*.5)%1; m.material.emissiveIntensity=on&&(ph<.07||(ph>.14&&ph<.21))?9:0; }); }   // 警示燈：PTO 接合時雙閃
 let shK='',shN=0; function shadowTick(){const k=JSON.stringify(S)+appMode+task+renderOn+truck.position.y; renderer.shadowMap.autoUpdate=false; if(k!==shK||shN++%30===0){shK=k;renderer.shadowMap.needsUpdate=true;}}   // 沒有動作時陰影不用每格重算
