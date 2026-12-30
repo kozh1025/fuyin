@@ -46,7 +46,7 @@ ASSETS = DOCS / 'assets'
 
 IMAGE_EXT = {'.jpg', '.jpeg', '.png', '.webp', '.gif'}
 THUMB_WIDTH = 480
-THUMB_QUALITY = 78
+THUMB_QUALITY = 74
 DOC_IMG_WIDTH = 1600
 DOC_IMG_QUALITY = 82
 DOC_IMG_SIZE_THRESHOLD = 400 * 1024
@@ -265,7 +265,7 @@ def make_thumb(src: Path, rel_dir: str) -> str:
         return copy_asset(src, rel_dir)
     dest_dir = ASSETS / rel_dir / 'thumbs'
     dest_dir.mkdir(parents=True, exist_ok=True)
-    dest = dest_dir / (src.stem + '.jpg')
+    dest = dest_dir / (src.stem + '.webp')
     if not dest.exists() or src.stat().st_mtime > dest.stat().st_mtime:
         with Image.open(src) as im:
             im = im.convert('RGB')
@@ -274,7 +274,7 @@ def make_thumb(src: Path, rel_dir: str) -> str:
                 im = im.resize(
                     (THUMB_WIDTH, round(h * THUMB_WIDTH / w)), Image.LANCZOS
                 )
-            im.save(dest, 'JPEG', quality=THUMB_QUALITY, optimize=True)
+            im.save(dest, 'WEBP', quality=THUMB_QUALITY, method=6)
         _stats['thumbed'] += 1
     _written.add(dest.resolve())
     return 'assets/' + quote(f'{rel_dir}/thumbs/{dest.name}')
@@ -409,6 +409,10 @@ def build_category(sec_slug: str, cat_dir: Path):
         if not src_name or not src.is_file():
             raise SystemExit(f'{cat_dir / "_index.md"} 的 type: embed 需要 src: 指到資料夾內的網頁檔')
         cat['embed'] = copy_asset(src, rel_dir)
+        # 同層的 data/：網頁需要時才下載的大檔案（模型、照片），原樣複製
+        if (cat_dir / 'data').is_dir():
+            for f in sorted((cat_dir / 'data').iterdir()):
+                copy_asset(f, f'{rel_dir}/data')
         # height: full → 內嵌框佔滿視窗高度（3D 模擬這類整頁 app 用），不依內容量高
         cat['embedFull'] = meta.get('height', '').strip().lower() == 'full'
         cat['count'] = 0
@@ -1256,7 +1260,12 @@ function showToast(msg) {
 function openModal(id) {
   const item = findItem(id);
   if (!item) return;
-  modalImg.src = item.img;          // 點開才載原圖，卡片牆只吃縮圖
+  // 點開才載原圖；原圖到之前先放縮圖，不會空白等待
+  modalImg.src = item.thumb;
+  const big = new Image();
+  big.onload = () => { if (modal.classList.contains('open') && modalImg.dataset.want === item.img) modalImg.src = item.img; };
+  modalImg.dataset.want = item.img;
+  big.src = item.img;
   modalImg.alt = item.title;
   const files = item.files || [];
   modalFiles.innerHTML = files.map(f => fileChip(f, true)).join('');
@@ -1266,6 +1275,7 @@ function openModal(id) {
 }
 // 內嵌圖片放大（doc 頁的公文/速查表），純看圖、無附件列
 function openImage(full, alt) {
+  modalImg.dataset.want = full;
   modalImg.src = full;
   modalImg.alt = alt || '';
   modalFiles.innerHTML = '';
@@ -1412,6 +1422,30 @@ function watchActivity(target) {
 watchActivity(document);
 setInterval(checkIdle, 15000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkIdle(); });
+
+// 首頁顯示完，趁空檔先把「生活」各頁的小圖抓好，點進去就看得到；省流量模式或 2G 不做
+(function () {
+  const c = navigator.connection;
+  if (c && (c.saveData || /2g/.test(c.effectiveType || ''))) return;
+  const start = () => {
+    const cats = (DATA.find(s => s.name === '生活') || { categories: [] }).categories.filter(x => x.type === 'gallery');
+    // 每頁的前 6 張先抓，其餘排後面
+    const list = [...cats.flatMap(x => x.items.slice(0, 6)), ...cats.flatMap(x => x.items.slice(6))].map(i => i.thumb);
+    const keep = window.__thumbs = [];
+    const next = () => {
+      const u = list.shift();
+      if (!u) return;
+      const im = new Image();
+      im.fetchPriority = 'low';
+      im.onload = im.onerror = next;
+      im.src = u;
+      keep.push(im);
+    };
+    for (let i = 0; i < 4; i++) next();
+  };
+  const later = () => setTimeout(start, 300);
+  if (document.readyState === 'complete') later(); else addEventListener('load', later);
+})();
 </script>
 </body>
 </html>
