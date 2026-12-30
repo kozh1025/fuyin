@@ -1783,6 +1783,25 @@ function makeDamage(layer=L_BODY){
 
 return {TIPV,LEVEL,depthOf,contact,primer,warmUp,hudCrack,mode,unlock,sfxReady,pickSfx,makeDamage};
 })();
+const __yard_cost=(()=>{
+/* 維修費粗估（練習用，不是報價）。金額單位：元。
+   依據只有大方向：救護車車禍修理費判決約 10 多萬元；新車約：雲梯車 2,850～3,650 萬、水箱車 750 萬、小型水箱車 450 萬。各級金額是照這些比例推估。 */
+const W=10000, CAR={ladder:2,big:1.5,small:1,amb:.8}, BODY=[1.5,6,35,120], AREA=p=>/前角|車頭/.test(p)?1:/後角|車尾/.test(p)?.85:.75;
+const MIR={ladder:2.5,big:2,small:1.2,amb:1}, TIP=[10,60,300,800], WHEEL=12;
+const OTH=t=>/三角錐/.test(t)?[.05,.05,.05,.05]:/消防車/.test(t)?[1.5,6,35,120]:t==='旁邊的車'?[1,4,18,60]:/人行道/.test(t)?[0,0,0,.5]:/橘桶/.test(t)?[.1,.2,.3,.3]:/層架|櫃|充填機|設備|消防栓/.test(t)?[.3,1,5,12]:[.2,.8,5,15];
+function makeBill(){
+  let own=new Map(), oth=new Map();
+  const put=(m,k,v)=>m.set(k,Math.max(m.get(k)||0,v)), sum=()=>[...own.values(),...oth.values()].reduce((a,b)=>a+b,0);   // 同一個部位撞兩次只算比較嚴重的那次
+  return {total:sum, clear(){own.clear();oth.clear();},
+    add(k,i,key){ const a=sum(), cone=/三角錐/.test(i.tag);
+      if(!cone) put(own,i.part,Math.round((i.part==='梯身前端'?TIP[i.sev]:i.kind==='鏡'?MIR[k]:BODY[i.sev]*CAR[k]*AREA(i.part))*W));
+      if(i.wheel!=null) put(own,'輪'+i.wheel,WHEEL*CAR[k]*W);
+      put(oth,key,OTH(i.tag)[i.kind==='鏡'?0:i.sev]*W); return sum()-a; } };
+}
+const money=n=>n<W?`${Math.max(100,Math.round(n/100)*100).toLocaleString('en-US')} 元`:`${n<10*W?+(n/W).toFixed(1):Math.round(n/W).toLocaleString('en-US')} 萬元`;
+
+return {makeBill,money};
+})();
 const __yard_main=(()=>{
 /* 停車練習主控：模式切換、關卡擺設、五個視角、後照鏡、操作與提示。操作教學（A）的資料一律不改。 */
 const THREE=__Y0;
@@ -1790,6 +1809,7 @@ const {YARD,LEVELS,buildLevel,CAR}=__yard_levels;
 const {VEH,VKEYS,DEG,newState,stepCar,parkState,collide,toW,toL,arc,radius}=__yard_physics;
 const {buildScene}=__yard_scene;
 const {mode:dmgMode,TIPV,makeDamage,unlock,primer,warmUp,hudCrack,LEVEL}=__yard_damage;
+const {makeBill,money}=__yard_cost;
 const {bakeLadder,loadGlb,peerOf,setPose,makeCab,makeCar,makeCones,L_WORLD,L_BODY,L_CAB}=__yard_cars;
 
 const CSS=`
@@ -1809,9 +1829,15 @@ body.yard #side,body.yard #gauges,body.yard #views,body.yard #legs,body.yard .st
 #yview button{border:0;background:transparent;color:var(--sub);font:inherit;font-weight:700;padding:7px 12px;border-radius:7px;cursor:pointer;white-space:nowrap}
 #yview button.on{background:var(--blue);color:#fff}
 #yback{position:fixed;bottom:66px;left:50%;transform:translateX(-50%);z-index:4;margin:0;padding:5px 14px;background:var(--card);white-space:nowrap}#yback[hidden]{display:none}
-#ymsg{position:fixed;top:60px;left:50%;transform:translateX(-50%);padding:7px 16px;border-radius:99px;font-weight:700;z-index:6;display:none;max-width:86vw;text-align:center}
-#ymsg.risk{display:block;background:var(--riskbg);color:var(--risk);border:1px solid var(--risk)}
-#ymsg.ok{display:block;background:var(--bluebg);color:var(--blue);border:1px solid var(--blue)}
+#ymsg{position:fixed;top:60px;left:50%;z-index:6;display:none;align-items:center;gap:14px;width:max-content;max-width:min(460px,calc(100vw - 20px));box-sizing:border-box;padding:12px 20px 12px 14px;border-radius:14px;color:#fff;transform:translateX(-50%);box-shadow:0 0 0 3px rgba(255,255,255,.9),0 10px 30px rgba(0,0,0,.45);pointer-events:none}
+#ymsg.risk{display:flex;background:#b92525;animation:yhit .45s ease-out}
+#ymsg.ok{display:flex;background:#2465a8;animation:ypop .3s ease-out}
+#ymsg svg{flex:none;height:78px;width:auto}#ymsg.ok svg{height:46px}
+#ymsg b{display:block;font-size:22px;line-height:1.25}#ymsg span{display:block;font-size:14px;line-height:1.45}
+#ymsg .c{font-size:16px;font-weight:700}#ymsg .c em{font-style:normal;font-size:24px;line-height:1.25;color:#ffe07a;margin:0 2px}#ymsg .c small{font-size:13px;font-weight:400;margin-left:8px}
+@keyframes yhit{0%{transform:translateX(-50%) scale(.8)}35%{transform:translateX(calc(-50% - 9px)) scale(1.05)}55%{transform:translateX(calc(-50% + 7px))}75%{transform:translateX(calc(-50% - 4px))}100%{transform:translateX(-50%)}}
+@keyframes ypop{0%{transform:translateX(-50%) scale(.8)}60%{transform:translateX(-50%) scale(1.05)}100%{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){#ymsg.risk,#ymsg.ok{animation:none}}
 #ywheel{position:fixed;left:14px;bottom:14px;width:150px;height:150px;border-radius:50%;z-index:4;touch-action:none;cursor:grab}
 #ywheel svg{width:100%;height:100%;display:block;pointer-events:none}
 #yped{position:fixed;right:14px;bottom:14px;display:grid;grid-template-columns:70px 70px;gap:6px;z-index:4}
@@ -1826,7 +1852,7 @@ body.yard #side,body.yard #gauges,body.yard #views,body.yard #legs,body.yard .st
  #yview{bottom:142px;left:6px;right:6px;transform:none;justify-content:space-between;padding:3px}
  #yview button{padding:6px 5px;font-size:12px}
  #yback{bottom:184px;left:6px;transform:none;font-size:12px;padding:5px 10px}
- #ymsg{top:132px;font-size:13px}
+ #ymsg{top:208px;padding:9px 14px 9px 10px;gap:10px}#ymsg svg{height:64px}#ymsg b{font-size:19px}#ymsg span{font-size:13px}#ymsg .c em{font-size:21px}
  #ywheel{width:120px;height:120px;left:8px;bottom:10px}
  #yped{right:8px;bottom:10px;grid-template-columns:64px 64px}#yped button{height:52px}
 }`;
@@ -1839,7 +1865,7 @@ function initYard(ctx){
   const ui=document.createElement('div'); ui.id='yd';
   ui.innerHTML=`<div id="ypan" class="card"><div class="r"><select id="yveh" aria-label="車輛">${VKEYS.map(k=>`<option value="${k}">${VEH[k].name}</option>`).join('')}</select><button id="yre" class="btn">重來</button></div>
 <div class="r" style="margin-top:6px"><select id="ylev" aria-label="練習項目">${LEVELS.map((l,i)=>`<option value="${i}">${l.name}</option>`).join('')}</select><button id="ykb" class="btn kb">鍵盤</button></div><div class="r" id="yspd" style="margin-top:6px;align-items:center"><span style="color:var(--sub);font-weight:700;flex:1">速度</span><button class="btn on" data-s="1">1×</button><button class="btn" data-s="2">2×</button><button class="btn" data-s="4">4×</button></div><p id="ygoal"></p><p id="ykeys" hidden>↑ 或 W 前進、↓ 或 S 倒車、← → 或 A D 打方向盤、空白鍵 煞車、Shift 按住方向盤不回正、R 重來、1 到 6 切換視角。駕駛座畫面可拖曳轉頭。</p></div>
-<div id="ystat" class="card"></div><div id="ymsg"></div>
+<div id="ystat" class="card"></div><div id="ymsg" role="status"></div>
 <div id="yview" class="card">${VIEWS.map(v=>`<button data-y="${v[0]}">${v[1]}</button>`).join('')}</div><button id="yback" class="btn" hidden>回到車上</button>
 <div id="ywheel" class="card"><svg viewBox="-50 -50 100 100"><g id="yw" fill="none" stroke="var(--blue)" stroke-linecap="round"><circle r="38" stroke-width="7"/><path d="M-36 0H36M0 0V36" stroke-width="6"/><circle r="8" fill="var(--blue)" stroke="none"/><path d="M0 -42V-34" stroke="var(--card)" stroke-width="4"/></g></svg></div>
 <div id="yped"><button class="b" data-p="brake">煞車</button><button data-p="back">倒車</button><button data-p="fwd">前進</button></div>`;
@@ -1850,6 +1876,7 @@ function initYard(ctx){
   for(const o of lot.children){ box.setFromObject(o); const h=box.max.y-box.min.y, far=h>4&&(box.max.z<-41||box.min.z>44||box.max.x<-66||box.min.x>70);
     if(o.material&&o.material.transparent&&Math.abs(o.position.x-4.2)<.3&&Math.abs(o.position.z)<.3) shade.push(o); else if(!far) hideLot.push(o); }
 
+  const bill=makeBill();
   const dmg=makeDamage(), oths=()=>[...look.values()].filter(e=>e.d).map(e=>e.d); let othO=null, fly=[], look=new Map();   // oth：被撞的車；fly：飛出去的三角錐；look：障礙物對應到畫面上的哪個東西
   let primed=false;
   const dmg0=makeDamage(L_WORLD);
@@ -1901,9 +1928,14 @@ function initYard(ctx){
   let pc=0; function predict(inp){ if(++pc%5||Math.abs(p.v)<.1) return; const q={...p},n=Math.min(720,290*SPD); for(let i=0;i<n;i++){ const v0=q.v,w0=q.v*Math.tan(q.st)/spec.L,h=stepCar(q,spec,inp,lev.obs,H); if(h){ const eta=i*H/SPD; dmg.prep(q,h,v0,w0,eta); struck(h.o,v0,w0,h.part,q,eta); return; } } }
   function flyTick(dt){ let mv=false; for(const f of fly){ if(f.t>=2.2) continue; mv=true; f.t+=dt; f.vy-=9.8*dt; const m=f.m; m.position.x+=f.vx*dt;m.position.z+=f.vz*dt;m.position.y+=f.vy*dt; const L=Math.hypot(f.vx,f.vz)||1, a=Math.min(1.45,f.t*4.2); m.quaternion.setFromAxisAngle(A.set(f.vz/L,0,-f.vx/L),a); if(m.position.y<(a>1?.14:0)){m.position.y=a>1?.14:0;f.vy*=-.3;f.vx*=.72;f.vz*=.72;} if(f.t>=2.2&&m.position.y<.3) m.position.y=.14; } return mv; }
   function mend(){ oths().forEach(d=>d.clear()); othO=null; for(const f of fly){ f.m.position.set(f.q.x,0,f.q.z); f.m.quaternion.identity(); if(!lev.obs.includes(f.o)) lev.obs.push(f.o); } fly=[]; }
-  function reset(){ dmg.clear(); mend(); p=newState(...lev.start); okT=0; done=false; aim=null; play=null; yaw=pitch=0; acc=0; shadowDirty=true; frameM.color.set(0x2f7fd6); say(''); follow0(); }
+  function reset(){ dmg.clear(); bill.clear(); mend(); p=newState(...lev.start); okT=0; done=false; aim=null; play=null; yaw=pitch=0; acc=0; shadowDirty=true; frameM.color.set(0x2f7fd6); say(''); follow0(); }
   function follow0(){ orb=null; scam=null; fix=null; off=[0,0]; zoom=1; tcam=null; $('yback').hidden=true; }   // 俯視恢復自動跟車
-  function say(t,c,sec=0){ const e=$('ymsg'); e.textContent=t; e.className=t?c:''; msgT=sec; }
+  function say(t,c,sec=0){ const e=$('ymsg'); e.className=''; e.innerHTML=t; if(t){ void e.offsetWidth; e.className=c; } msgT=sec; }
+  /* 小車俯視圖：車頭朝上，黃點是撞到的地方 */
+  function hitPic(i){ const s=spec,k=60/(s.front+s.rear),w=s.W*k,cy=x=>9+(s.front-x)*k,W0=w+30,px=W0/2+Math.max(-w/2-2,Math.min(w/2+2,i.z*k)),py=Math.max(7,Math.min(71,cy(i.x))),P=Array.from({length:16},(_,n)=>{const a=n*Math.PI/8,r=n%2?4.5:9.5;return (px+Math.cos(a)*r).toFixed(1)+','+(py+Math.sin(a)*r).toFixed(1);}).join(' ');
+    return `<svg viewBox="0 0 ${W0.toFixed(1)} 78"><rect x="15" y="9" width="${w.toFixed(1)}" height="60" rx="3" fill="#fff"/><rect x="${(15+w*.14).toFixed(1)}" y="13" width="${(w*.72).toFixed(1)}" height="5" rx="1.5" fill="#b92525"/><path d="M15 25H${(15+w).toFixed(1)}" stroke="#b92525" stroke-width="1.5"/><polygon points="${P}" fill="#ffd23c" stroke="#5a1010" stroke-width="1.5"/></svg>`; }
+  function sayHit(h,i){ const add=i?bill.add(vk,i,h.key||h.o):0,all=bill.total(),lv=i?(i.kind==='鏡'?'鏡子撞歪':/三角錐/.test(i.tag)?'撞倒':LEVEL[i.sev]):'';
+    say(`${i?hitPic(i):''}<div><b>${h.part}碰到${h.o.tag}</b>${i?`<span>${lv}，時速 ${i.kmh.toFixed(1)} 公里</span>`:''}${add?`<span class="c">維修粗估<em>${money(add)}</em>${money(all)!==money(add)&&all>add?`<small>累計 ${money(all)}</small>`:''}</span>`:all?`<span class="c"><small style="margin:0">維修累計 ${money(all)}</small></span>`:''}<span>往反方向退開，或按「重來」</span></div>`,'risk',6); }
 
   /* ---------- 操作 ---------- */
   const mv=e=>{ if(!on) return; if(e.target.tagName==='SELECT'&&e.type==='keydown') return; const d=e.type==='keydown', c=e.code; K[c]=d; if(!d) return;
@@ -2008,9 +2040,9 @@ function initYard(ctx){
   const H=1/120;
   function tick(inp){
     const v0=p.v, w0=p.v*Math.tan(p.st)/spec.L, h=stepCar(p,spec,inp,lev.obs,H);
-    if(h){ const i=dmg.hit(p,h,v0,w0); if(i) shadowDirty=true; struck(h.o,v0,w0,h.part); if(h.part==='梯身前端'&&Math.abs(v0)>TIPV){ p.tipOff=true; p.hit=null; p.v=v0*.92; } say(`${h.part}碰到${h.o.tag}${i?`（時速 ${i.kmh.toFixed(1)} 公里，${i.kind==='鏡'?'鏡子撞歪':LEVEL[i.sev]}）`:''}。往反方向退開，或按 R 重來`,'risk',5); okT=0; }
+    if(h){ const i=dmg.hit(p,h,v0,w0); if(i) shadowDirty=true; struck(h.o,v0,w0,h.part); if(h.part==='梯身前端'&&Math.abs(v0)>TIPV){ p.tipOff=true; p.hit=null; p.v=v0*.92; } sayHit(h,i); okT=0; }
     const q=parkState(p,spec,lev.bay); okT=q.ok?okT+H:0; if(!q.ok&&done&&Math.abs(p.v)>.1){done=false;frameM.color.set(0x2f7fd6);}
-    if(okT>.5&&!done){ done=true; frameM.color.set(0x1f8a5b); say(`停妥了，車身夾角 ${Math.abs(q.ang).toFixed(1)} 度${fly.length?`，但撞倒 ${fly.length} 個三角錐`:''}`,'ok'); }
+    if(okT>.5&&!done){ done=true; frameM.color.set(0x1f8a5b); say(`<svg viewBox="0 0 46 46"><circle cx="23" cy="23" r="21" fill="#fff"/><path d="M12 24l8 8 15-17" fill="none" stroke="#2465a8" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><b>停妥了</b><span>車身夾角 ${Math.abs(q.ang).toFixed(1)} 度${fly.length?`，撞倒 ${fly.length} 個三角錐`:''}</span>${bill.total()?`<span class="c">維修粗估<em>${money(bill.total())}</em></span>`:''}</div>`,'ok'); }
     return h;
   }
   const none={thr:0,steer:0,aim:null,brake:false,hold:false};
